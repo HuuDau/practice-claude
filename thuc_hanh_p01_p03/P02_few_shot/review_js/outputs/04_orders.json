@@ -1,0 +1,28 @@
+{
+  "findings": [
+    {
+      "line": 7,
+      "severity": "high",
+      "category": "bug",
+      "source_quote": "orderIds.forEach(async (id) => {",
+      "issue": "forEach không chờ hàm async, nên shipOrders trả về mảng shipped còn rỗng trước khi các đơn được gửi đi xong. Lỗi trong api.getOrder hoặc api.ship cũng thành unhandled rejection.",
+      "fix": "Dùng await Promise.all(orderIds.map(async (id) => { ... })) hoặc vòng for...of với await rồi mới return shipped."
+    },
+    {
+      "line": 19,
+      "severity": "high",
+      "category": "bug",
+      "source_quote": "const order = api.getOrder(id);",
+      "issue": "Thiếu await nên order là Promise, order.status là undefined. Kiểm tra đơn đã giao luôn sai và order.email ở dòng 24 cũng undefined.",
+      "fix": "Đổi thành const order = await api.getOrder(id);"
+    },
+    {
+      "line": 5,
+      "severity": "medium",
+      "category": "style",
+      "source_quote": "const startTime = Date.now();",
+      "issue": "Biến startTime khai báo nhưng không dùng.",
+      "fix": "Xoá dòng này, hoặc dùng để log thời gian xử lý."
+    }
+  ]
+}

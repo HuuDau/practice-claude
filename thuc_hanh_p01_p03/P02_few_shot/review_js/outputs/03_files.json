@@ -1,0 +1,52 @@
+{
+  "findings": [
+    {
+      "line": 9,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "const filePath = path.join(UPLOAD_DIR, req.query.name);",
+      "issue": "Tên file do người dùng truyền vào được nối thẳng vào đường dẫn, có thể dùng ../ để đọc file ngoài thư mục uploads (path traversal).",
+      "fix": "Dùng path.basename(req.query.name) hoặc resolve đường dẫn rồi kiểm tra nó vẫn bắt đầu bằng UPLOAD_DIR trước khi đọc."
+    },
+    {
+      "line": 15,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "exec(`convert ${req.body.file} -resize 200x200 thumb.png`, () => {",
+      "issue": "Dữ liệu từ người dùng được ghép vào câu lệnh shell, kẻ xấu có thể chèn lệnh tùy ý (command injection).",
+      "fix": "Dùng execFile(\"convert\", [file, \"-resize\", \"200x200\", \"thumb.png\"], callback) và kiểm tra file nằm trong thư mục cho phép."
+    },
+    {
+      "line": 15,
+      "severity": "high",
+      "category": "bug",
+      "source_quote": "exec(`convert ${req.body.file} -resize 200x200 thumb.png`, () => {",
+      "issue": "Callback bỏ qua lỗi nên convert thất bại vẫn trả { ok: true }; ngoài ra mọi request đều ghi đè cùng một thumb.png.",
+      "fix": "Nhận tham số err trong callback, nếu có lỗi thì trả res.status(500); đặt tên file đầu ra riêng cho mỗi request."
+    },
+    {
+      "line": 10,
+      "severity": "high",
+      "category": "bug",
+      "source_quote": "const content = fs.readFileSync(filePath);",
+      "issue": "Nếu file không tồn tại thì readFileSync ném lỗi và request bị lỗi; ngoài ra đọc đồng bộ chặn toàn bộ server.",
+      "fix": "Dùng fs.promises.readFile hoặc createReadStream trong try/catch, file không có thì trả 404."
+    },
+    {
+      "line": 22,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "fs.unlinkSync(path.join(\"/tmp\", name));",
+      "issue": "Tham số name không được kiểm tra, nếu nhận từ người dùng thì ../ cho phép xoá file ngoài /tmp.",
+      "fix": "Dùng path.basename(name) hoặc kiểm tra đường dẫn sau khi resolve vẫn nằm trong /tmp."
+    },
+    {
+      "line": 23,
+      "severity": "medium",
+      "category": "style",
+      "source_quote": "} catch (e) {}",
+      "issue": "Khối catch rỗng nuốt mọi lỗi, khó phát hiện khi xoá file thất bại.",
+      "fix": "Chỉ bỏ qua lỗi ENOENT, các lỗi khác thì ghi log hoặc ném lại."
+    }
+  ]
+}

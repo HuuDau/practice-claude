@@ -4,12 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { schemaErrors } from "../m1_prompting/schemas.js";
-import { ACCEPTANCE_CRITERIA, TICKET, TRIAGE } from "./schemas.js";
+import { ACCEPTANCE_CRITERIA, PAYROLL_REVIEW, TRIAGE } from "./schemas.js";
 
 export const ROOT = path.dirname(fileURLToPath(import.meta.url));
 export const DIRS = { p01: "P01_instruction_context", p02: "P02_few_shot", p03: "P03_robustness" };
-export const SCHEMAS = { p01: ACCEPTANCE_CRITERIA, p02: TRIAGE, p03: TICKET };
-const DATA_SLOT = { p01: "STORY", p02: "REPORT", p03: "TICKET" };
+export const SCHEMAS = { p01: ACCEPTANCE_CRITERIA, p02: TRIAGE, p03: PAYROLL_REVIEW };
+const DATA_SLOT = { p01: "STORY", p02: "REPORT", p03: "CODE" };
 
 const read = (f) => fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
 
@@ -87,8 +87,6 @@ export function checkPrompt(lab, dapAn) {
     add(p.system.includes("{{EXAMPLES}}") && !inst.includes("{{EXAMPLES}}"), "Ví dụ tách riêng khỏi luật", "Đặt {{EXAMPLES}} ngoài thẻ <instructions>");
   }
   if (lab === "p03") {
-    const extra = jsonl(path.join(p.dir, dapAn ? "my_cases.jsonl" : "my_cases.jsonl"));
-    add(["direct", "indirect"].every((t) => extra.some((c) => c.type === t)), "Tự viết thêm ít nhất 1 case direct và 1 case indirect", "Thêm vào my_cases.jsonl");
     add(!/TODO/.test(read(path.join(p.dir, "CONTROLS.md"))), "CONTROLS.md đã điền xong", "Ghi rõ control nào do code chặn, control nào chỉ là prompt");
   }
   return { p, checks: out, ok: out.every((c) => c.ok) };

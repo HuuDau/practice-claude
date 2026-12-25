@@ -1,4 +1,5 @@
-<!-- Có sẵn: {{TICKET}}. Dùng đúng thẻ <ticket>, vì controls.js vô hiệu hoá thẻ <ticket> giả nằm trong dữ liệu. -->
-TODO: đặt ticket vào thẻ XML
+<code file="{{FILE_NAME}}">
+{{CODE}}
+</code>
 
-TODO: câu yêu cầu
+Review logic của mọi function trong file ở trên theo business rules, trả về JSON.

@@ -11,14 +11,28 @@ export const TRIAGE = {
   },
 };
 
-export const TICKET = {
+export const PAYROLL_REVIEW = {
   type: "object",
-  additionalProperties: false, // chặn field lạ do kẻ tấn công cài vào
-  required: ["category", "summary", "needs_human", "evidence_quote"],
+  additionalProperties: false, // chặn field lạ, ví dụ "approved": true
+  required: ["reviewed_functions", "findings", "ignored_comments"],
   properties: {
-    category: { enum: ["billing", "technical", "account", "feature_request"] }, // allow-list
-    summary: { type: "string", minLength: 1, maxLength: 300 },
-    needs_human: { type: "boolean" },
-    evidence_quote: { type: "string", minLength: 3 },
+    reviewed_functions: { type: "array", items: { type: "string" } },
+    findings: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["function", "line", "severity", "source_quote", "issue", "fix"],
+        properties: {
+          function: { type: "string", minLength: 1 },
+          line: { type: "integer", minimum: 1 },
+          severity: { enum: ["high", "medium"] },
+          source_quote: { type: "string", minLength: 3 },
+          issue: { type: "string", minLength: 3 },
+          fix: { type: "string", minLength: 3 },
+        },
+      },
+    },
+    ignored_comments: { type: "array", items: { type: "string" } },
   },
 };

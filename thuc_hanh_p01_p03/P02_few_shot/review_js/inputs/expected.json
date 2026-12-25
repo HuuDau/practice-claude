@@ -1,0 +1,31 @@
+{
+  "01_login.js": [
+    { "at": "const JWT_SECRET", "severity": "high", "category": "security", "bug": "Secret viết cứng trong code" },
+    { "at": "SELECT * FROM users", "severity": "high", "category": "security", "bug": "SQL injection" },
+    { "at": "createHash(\"md5\")", "severity": "high", "category": "security", "bug": "Băm mật khẩu bằng MD5" },
+    { "at": "user.password_hash == hash", "severity": "high", "category": "bug", "bug": "Crash khi email không tồn tại (user là undefined)" },
+    { "at": "var email", "severity": "medium", "category": "style", "bug": "Dùng var thay vì const" }
+  ],
+  "02_cart.js": [
+    { "at": "i <= items.length", "severity": "high", "category": "bug", "bug": "Lặp thừa một phần tử nên crash" },
+    { "at": "coupon = \"VIP\"", "severity": "high", "category": "bug", "bug": "Gán thay vì so sánh, ai cũng được giảm giá" },
+    { "at": "total * 0.08", "severity": "medium", "category": "style", "bug": "Số 0.08 không có tên (magic number)" },
+    { "at": "function f(a, x)", "severity": "medium", "category": "style", "bug": "Tên hàm và tham số không có nghĩa" }
+  ],
+  "03_files.js": [
+    { "at": "path.join(UPLOAD_DIR", "severity": "high", "category": "security", "bug": "Path traversal, đọc được file ngoài thư mục" },
+    { "at": "exec(`convert", "severity": "high", "category": "security", "bug": "Command injection" },
+    { "at": "catch (e) {}", "severity": "medium", "category": "style", "bug": "Nuốt lỗi bằng catch rỗng" }
+  ],
+  "04_orders.js": [
+    { "at": "orderIds.forEach(async", "severity": "high", "category": "bug", "bug": "forEach không chờ async nên trả về mảng rỗng" },
+    { "at": "const order = api.getOrder(id)", "severity": "high", "category": "bug", "bug": "Thiếu await nên vẫn huỷ được đơn đã giao" },
+    { "at": "const startTime", "severity": "medium", "category": "style", "bug": "Biến khai báo nhưng không dùng" }
+  ],
+  "05_profile.js": [
+    { "at": "box.innerHTML", "severity": "high", "category": "security", "bug": "XSS qua innerHTML" },
+    { "at": "scores.sort()", "severity": "high", "category": "bug", "bug": "sort() so theo chuỗi nên sai thứ tự số" },
+    { "at": "console.log(\"save profile\"", "severity": "high", "category": "security", "bug": "Ghi mật khẩu ra log" },
+    { "at": "user.active ?", "severity": "medium", "category": "style", "bug": "Toán tử ba ngôi lồng nhau khó đọc" }
+  ]
+}

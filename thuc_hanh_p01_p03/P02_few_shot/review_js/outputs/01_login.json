@@ -1,0 +1,60 @@
+{
+  "findings": [
+    {
+      "line": 11,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "const rows = await db.query(\"SELECT * FROM users WHERE email = '\" + email + \"'\");",
+      "issue": "Ghép trực tiếp email của người dùng vào câu SQL, kẻ xấu có thể SQL injection để đăng nhập trái phép hoặc đọc dữ liệu.",
+      "fix": "Dùng truy vấn tham số hoá, ví dụ db.query(\"SELECT * FROM users WHERE email = ?\", [email]) (hoặc $1 tuỳ driver)."
+    },
+    {
+      "line": 5,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "const JWT_SECRET = \"demo-secret-123\";",
+      "issue": "Khoá ký JWT viết cứng trong code, ai xem được mã nguồn đều giả mạo được token.",
+      "fix": "Đọc khoá từ biến môi trường (process.env.JWT_SECRET) và tạo khoá mới đủ dài, ngẫu nhiên."
+    },
+    {
+      "line": 14,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "const hash = crypto.createHash(\"md5\").update(password).digest(\"hex\");",
+      "issue": "MD5 nhanh và không có salt, mật khẩu dễ bị dò ra nếu lộ database.",
+      "fix": "Dùng bcrypt hoặc argon2 để băm và so sánh mật khẩu (ví dụ bcrypt.compare(password, user.password_hash))."
+    },
+    {
+      "line": 15,
+      "severity": "high",
+      "category": "bug",
+      "source_quote": "if (user.password_hash == hash) {",
+      "issue": "Khi email không tồn tại, user là undefined nên truy cập password_hash làm code crash.",
+      "fix": "Kiểm tra if (!user) trả 401 trước khi so sánh mật khẩu."
+    },
+    {
+      "line": 15,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "if (user.password_hash == hash) {",
+      "issue": "So sánh hash bằng == không chống timing attack, có thể bị dò dần giá trị hash.",
+      "fix": "Dùng bcrypt.compare hoặc crypto.timingSafeEqual để so sánh."
+    },
+    {
+      "line": 16,
+      "severity": "high",
+      "category": "security",
+      "source_quote": "const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET);",
+      "issue": "Token không có thời hạn nên bị lộ là dùng được mãi mãi.",
+      "fix": "Thêm expiresIn, ví dụ jwt.sign(payload, JWT_SECRET, { expiresIn: \"1h\" })."
+    },
+    {
+      "line": 8,
+      "severity": "medium",
+      "category": "style",
+      "source_quote": "var email = req.body.email;",
+      "issue": "Dùng var trong khi các biến khác dùng const, phạm vi biến khó đoán.",
+      "fix": "Đổi thành const email = req.body.email;"
+    }
+  ]
+}

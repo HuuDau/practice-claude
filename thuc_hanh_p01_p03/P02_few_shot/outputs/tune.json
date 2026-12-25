@@ -1,0 +1,20 @@
+{
+  "prompt": "chưa ghi version",
+  "prompt_hash": "8e6c18bf",
+  "model": "sonnet",
+  "backend": "claude-code",
+  "time": "2026-12-25T16:54:20.880Z",
+  "tune": {
+    "n": 8,
+    "valid": 8,
+    "correct": 7,
+    "errors": [
+      {
+        "text": "v4.2, hoá đơn PDF gửi khách bị lệch cột đơn giá sang phải vài pixel. Bước: mở đơn hàng, tải hoá đơn.",
+        "expected": "hotfix",
+        "got": "next_sprint",
+        "reason": "Lỗi hiển thị nhỏ trên hoá đơn khách nhận, không ảnh hưởng số tiền hay chức năng nên xếp vào sprint tới."
+      }
+    ]
+  }
+}

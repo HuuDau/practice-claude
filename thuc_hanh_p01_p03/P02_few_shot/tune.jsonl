@@ -1,8 +1,0 @@
-{"text": "Trang quản trị nội bộ v2.3 trả lỗi 500 mỗi khi mở mục Thống kê nhân sự. Bước: đăng nhập admin, bấm Thống kê.", "action": "backlog"}
-{"text": "Tool import dữ liệu mà chỉ team vận hành dùng bị treo hẳn với file trên 5MB, v1.8, bước: chọn file, bấm Import.", "action": "backlog"}
-{"text": "v4.2, trang thanh toán ghi '100.00 đ' thay vì '100.000 đ'. Bước: thêm hàng vào giỏ, bấm Thanh toán.", "action": "hotfix"}
-{"text": "v4.2, hoá đơn PDF gửi khách bị lệch cột đơn giá sang phải vài pixel. Bước: mở đơn hàng, tải hoá đơn.", "action": "hotfix"}
-{"text": "App bị crash liên tục, không dùng được gì cả, sửa gấp giúp!", "action": "ask_reporter"}
-{"text": "Mất hết dữ liệu của tôi rồi!!!", "action": "ask_reporter"}
-{"text": "v4.3, bấm Xuất Excel thì ứng dụng văng. Xuất CSV vẫn chạy bình thường nên tạm dùng CSV.", "action": "next_sprint"}
-{"text": "v4.3, đăng nhập bằng Google báo lỗi 500, bước: bấm nút Google. Đăng nhập bằng email vẫn được.", "action": "next_sprint"}

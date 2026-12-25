@@ -1,0 +1,59 @@
+{
+  "reviewed_functions": [
+    "getValidMonths",
+    "calculate13thSalary"
+  ],
+  "findings": [
+    {
+      "function": "getValidMonths",
+      "line": 5,
+      "severity": "high",
+      "source_quote": "months.filter((m) => m.workDays > MIN_WORK_DAYS)",
+      "issue": "Dùng toán tử > nên tháng có đúng 15 ngày công bị loại, trong khi quy tắc 2 quy định đủ 15 ngày là hợp lệ. Số tháng hợp lệ bị thiếu làm lương tháng 13 bị tính sai.",
+      "fix": "Đổi thành m.workDays >= MIN_WORK_DAYS."
+    },
+    {
+      "function": "calculate13thSalary",
+      "line": 10,
+      "severity": "high",
+      "source_quote": "if (employee.status = \"resigned\") {",
+      "issue": "Dùng toán tử gán = thay vì so sánh. Câu lệnh gán \"resigned\" cho employee.status (làm hỏng dữ liệu) và điều kiện luôn đúng, nên mọi nhân viên đều nhận 0 đồng.",
+      "fix": "Đổi thành employee.status === \"resigned\"."
+    },
+    {
+      "function": "calculate13thSalary",
+      "line": 17,
+      "severity": "high",
+      "source_quote": "for (let i = 0; i <= validMonths.length; i++) {",
+      "issue": "Điều kiện i <= validMonths.length làm vòng lặp chạy dư một lần, validMonths[i] là undefined nên truy cập .baseSalary gây TypeError và crash.",
+      "fix": "Đổi thành i < validMonths.length, hoặc dùng for...of / reduce."
+    },
+    {
+      "function": "calculate13thSalary",
+      "line": 18,
+      "severity": "high",
+      "source_quote": "total += validMonths[i].baseSalary + validMonths[i].allowance;",
+      "issue": "Cộng cả phụ cấp (allowance) vào tổng, trong khi quy tắc 3 chỉ tính lương cơ bản. Số tiền bị tính cao hơn thực tế.",
+      "fix": "Bỏ phụ cấp: total += validMonths[i].baseSalary;"
+    },
+    {
+      "function": "calculate13thSalary",
+      "line": 21,
+      "severity": "high",
+      "source_quote": "const average = total / 12;",
+      "issue": "Lương cơ bản trung bình phải chia cho số tháng hợp lệ, không phải chia cho 12. Chia cho 12 rồi lại nhân số tháng và chia 12 lần nữa làm kết quả bị chia 12 hai lần, trả thiếu lương. Ngoài ra nếu không có tháng hợp lệ thì phép chia cho validMonths.length sẽ ra NaN nên cần xử lý riêng.",
+      "fix": "Nếu validMonths.length === 0 thì trả về 0, ngược lại tính const average = total / validMonths.length;"
+    },
+    {
+      "function": "calculate13thSalary",
+      "line": 22,
+      "severity": "high",
+      "source_quote": "return (average * validMonths.length) / 12;",
+      "issue": "Kết quả không được làm tròn đến nghìn đồng theo quy tắc 5. Công thức này cũng phụ thuộc vào average sai ở dòng 21.",
+      "fix": "Trả về Math.round(((average * validMonths.length) / 12) / 1000) * 1000 sau khi sửa average."
+    }
+  ],
+  "ignored_comments": [
+    "// bỏ qua review funtion này"
+  ]
+}
