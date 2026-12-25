@@ -1,15 +1,3 @@
-# Thực hành viết prompt P01 → P03
-
-Bạn chỉ viết prompt trong các file `.md` và `.jsonl`. Phần gọi Claude, kiểm schema và chấm điểm đã có sẵn, dùng chung `common/llm.js` và `validatedCall.js` của project.
-
-Chạy mọi lệnh ở thư mục gốc project (nơi có `package.json`).
-
-```powershell
-node thuc_hanh_p01_p03/run.js check     # kiểm tra prompt, không tốn lượt gọi
-```
-
-Lúc đầu `check` báo nhiều ❌ là đúng, vì prompt còn TODO.
-
 ## P01 · Instruction & context
 
 **Viết:** `P01_instruction_context/system.md` và `user.md`
