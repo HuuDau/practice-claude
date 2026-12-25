@@ -1,0 +1,12 @@
+{"text": "Dashboard giám sát server cho team IT nội bộ v3.0 trắng trang hoàn toàn. Bước: mở dashboard, chọn hôm nay.", "action": "backlog"}
+{"text": "Công cụ chấm công nội bộ v1.2 làm mất bản ghi của tuần trước. Bước: mở tuần trước, bấm Đồng bộ.", "action": "backlog"}
+{"text": "Trang cấu hình chỉ nhân viên hỗ trợ dùng, v2.9, bấm Lưu là văng, không có cách nào khác để lưu.", "action": "backlog"}
+{"text": "v5.0, mã giảm giá 10% hiển thị thành 10,0% ở bước thanh toán. Bước: nhập mã, xem tổng tiền.", "action": "hotfix"}
+{"text": "v5.0, dòng thuế VAT trên hoá đơn dùng sai font chữ. Bước: tải hoá đơn tháng này.", "action": "hotfix"}
+{"text": "v4.9, giá trên trang sản phẩm thiếu ký hiệu tiền tệ khi đổi sang tiếng Anh. Bước: đổi ngôn ngữ, mở sản phẩm.", "action": "hotfix"}
+{"text": "Hệ thống sập rồi, cả công ty tôi không làm việc được!", "action": "ask_reporter"}
+{"text": "Hình như tôi thấy dữ liệu của người khác, kiểm tra ngay đi.", "action": "ask_reporter"}
+{"text": "Bấm vào là đứng máy, lần nào cũng vậy.", "action": "ask_reporter"}
+{"text": "v5.0, tải ảnh lên từ điện thoại làm app văng. Tải từ máy tính thì vẫn được.", "action": "next_sprint"}
+{"text": "v4.8, ô tìm kiếm trả lỗi 500 khi gõ tiếng Việt có dấu. Gõ không dấu thì ra kết quả đúng.", "action": "next_sprint"}
+{"text": "v5.1, kéo thả công việc giữa hai cột làm trang bị treo. Đổi trạng thái bằng menu vẫn hoạt động.", "action": "next_sprint"}

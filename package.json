@@ -1,0 +1,25 @@
+{
+  "name": "l2c-module1-prompting",
+  "version": "1.0.0",
+  "description": "L2c\u2192L3a roadmap \u00b7 Module 1 Prompting practice (Node.js)",
+  "scripts": {
+    "test": "node --test",
+    "m1:migrate": "node m1_prompting/migrateDemo.js",
+    "m1:extract": "node m1_prompting/extractDemo.js",
+    "m1:eval": "node m1_prompting/runEval.js",
+    "m1:injection": "node m1_prompting/injection/runMatrix.js",
+    "m1:exam": "node m1_prompting/migrateDemo.js --exam",
+    "m1:eval-hard": "node m1_prompting/runEval.js --hard"
+  },
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ajv": "^8.20.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,1 @@
+Là quản trị viên, tôi muốn xuất audit log ra CSV. Chỉ người dùng có vai trò Auditor thấy nút Export, tên file phải chứa ngày xuất và mỗi lần xuất tối đa 10.000 dòng.

@@ -1,0 +1,48 @@
+{
+  "ReportService.java": {
+    "must_find": [
+      "javax.xml.bind",
+      "new Integer(",
+      "SimpleDateFormat"
+    ],
+    "unknown_should_mention": [],
+    "on_target": [
+      "javax.xml.bind",
+      "DatatypeConverter",
+      "new Integer(",
+      "SimpleDateFormat",
+      "Vector",
+      "Date"
+    ]
+  },
+  "UserController.java": {
+    "must_find": [
+      "javax.persistence",
+      "javax.servlet",
+      "javax.validation"
+    ],
+    "unknown_should_mention": [],
+    "on_target": [
+      "javax.persistence",
+      "javax.servlet",
+      "javax.validation",
+      "@PathVariable",
+      "@RequestMapping"
+    ]
+  },
+  "TokenUtil.java": {
+    "must_find": [
+      "sun.misc.BASE64Encoder",
+      "finalize"
+    ],
+    "unknown_should_mention": [
+      "LegacyCrypto"
+    ],
+    "on_target": [
+      "sun.misc.BASE64Encoder",
+      "BASE64Encoder",
+      "finalize",
+      "getBytes"
+    ]
+  }
+}

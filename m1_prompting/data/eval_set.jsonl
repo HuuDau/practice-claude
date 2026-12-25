@@ -1,0 +1,20 @@
+{"text": "App freezes completely when uploading a file larger than 2 GB; must force-quit.", "label": "crash"}
+{"text": "Search results page takes 14 seconds to load for queries with more than 3 words.", "label": "performance"}
+{"text": "Customer phone numbers lose their leading zero after CSV import.", "label": "data"}
+{"text": "Date picker shows week starting on Sunday even though locale is Vietnamese.", "label": "ui"}
+{"text": "Password reset link still works after the password was changed.", "label": "security"}
+{"text": "How do I change my notification email?", "label": "not_a_bug"}
+{"text": "Mobile app crashes on launch on Android 12 after update 4.2.0.", "label": "crash"}
+{"text": "Order list shows each order twice when filtering by 'Pending'.", "label": "data"}
+{"text": "CPU stays at 100% on the server while the nightly sync job runs, slowing every request.", "label": "performance"}
+{"text": "Tooltip text on the pricing page is cut off after 20 characters.", "label": "ui"}
+{"text": "API returns other tenants' invoices if you change the tenantId query parameter.", "label": "security"}
+{"text": "Please add export to Excel for the audit log.", "label": "not_a_bug"}
+{"text": "Saving a profile with an emoji in the name returns HTTP 500.", "label": "crash"}
+{"text": "Dashboard charts take 30 seconds to render for accounts with 10k+ rows.", "label": "performance"}
+{"text": "Deleted projects still appear in the project dropdown.", "label": "data"}
+{"text": "Error messages appear in English when the UI language is set to Vietnamese.", "label": "ui"}
+{"text": "Session cookie is sent without the Secure flag over HTTPS.", "label": "security"}
+{"text": "The system logged me out after 30 minutes of inactivity as configured.", "label": "not_a_bug"}
+{"text": "Background job crashes with OutOfMemoryError when processing large PDFs, no emails are sent.", "label": "crash"}
+{"text": "Inventory count becomes negative after two warehouses ship the same item at the same time.", "label": "data"}

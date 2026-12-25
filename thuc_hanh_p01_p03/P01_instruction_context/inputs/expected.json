@@ -1,0 +1,7 @@
+{
+  "US-201": { "min_criteria": 2, "max_criteria": 4, "needs_unknowns": false },
+  "US-202": { "min_criteria": 3, "max_criteria": 5, "needs_unknowns": false },
+  "US-203": { "min_criteria": 1, "max_criteria": 3, "needs_unknowns": true },
+  "US-204": { "min_criteria": 0, "max_criteria": 0, "needs_unknowns": false },
+  "US-205": { "min_criteria": 2, "max_criteria": 3, "needs_unknowns": false }
+}

@@ -1,0 +1,8 @@
+{"text": "Generating the annual report returns 504 Gateway Timeout after 60 seconds; smaller date ranges work fine.", "label": "performance"}
+{"text": "API server memory grows every hour and the pod is OOM-killed after about 3 days, then restarts.", "label": "performance"}
+{"text": "Invoice page shows total 1.000.001 \u0111 but the database and the PDF have 1.000.000 \u0111; looks like a rounding bug in the frontend.", "label": "ui"}
+{"text": "Customers cannot pay by card: our payment provider VNPay is down according to their status page.", "label": "not_a_bug"}
+{"text": "The error page shows the full Java stack trace including the SQL query when saving fails.", "label": "security"}
+{"text": "App crashes with NullPointerException when opening a customer without an address.", "label": "crash"}
+{"text": "Signup accepts 'abc' as an email address and stores it.", "label": "data"}
+{"text": "Search results take 2 seconds instead of the usual 200 ms since yesterday.", "label": "performance"}

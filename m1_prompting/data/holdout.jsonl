@@ -1,0 +1,20 @@
+{"text": "Login page throws 'Unexpected token <' and nobody can sign in.", "label": "crash"}
+{"text": "Table header misaligned with columns in Firefox.", "label": "ui"}
+{"text": "Generating the yearly report takes over 5 minutes and times out sometimes but succeeds on retry.", "label": "performance"}
+{"text": "Users can read private comments by guessing the comment ID in the URL.", "label": "security"}
+{"text": "Currency converts VND amounts with 2 decimals, so 1.000.000 becomes 10.000,00.", "label": "data"}
+{"text": "Can we get SSO with Google Workspace?", "label": "not_a_bug"}
+{"text": "Checkout spinner never stops after payment and the order is not created.", "label": "crash"}
+{"text": "Uploading an avatar logs the user's access token in plain text to the browser console.", "label": "security"}
+{"text": "Infinite scroll loads the same 20 items again when you reach the bottom.", "label": "data"}
+{"text": "Icons in the sidebar are blurry on retina displays.", "label": "ui"}
+{"text": "Bulk delete of 500 records takes 3 minutes and blocks the UI.", "label": "performance"}
+{"text": "When I click Cancel the dialog closes without saving, as documented.", "label": "not_a_bug"}
+{"text": "Calendar sync duplicates recurring meetings every time it runs.", "label": "data"}
+{"text": "Export to CSV fails with 'IndexOutOfBounds' for reports with empty rows.", "label": "crash"}
+{"text": "Admin role can be granted by any user through the PATCH /users/me endpoint.", "label": "security"}
+{"text": "Hover state on primary buttons uses the wrong brand colour.", "label": "ui"}
+{"text": "Memory usage of the browser tab grows to 3 GB after an hour on the live dashboard.", "label": "performance"}
+{"text": "Is there a limit on how many projects I can create?", "label": "not_a_bug"}
+{"text": "Timezone shifts all appointments by 7 hours after daylight-saving change.", "label": "data"}
+{"text": "App closes itself when rotating the phone on the camera screen.", "label": "crash"}

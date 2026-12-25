@@ -1,0 +1,12 @@
+{
+  "PaymentScheduler.java": {
+    "must_find": ["PostConstruct", "stop()", "getSecurityManager", "Date"],
+    "on_target": ["javax.annotation", "@PostConstruct", "stop()", "getSecurityManager", "SecurityManager", "Date"],
+    "unknown_should_mention": []
+  },
+  "CustomerRepositoryImpl.java": {
+    "must_find": ["javax.persistence", "createCriteria", "new Long("],
+    "on_target": ["javax.persistence", "@PersistenceContext", "createCriteria", "Criteria", "Restrictions", "new Long("],
+    "unknown_should_mention": ["AuditClient"]
+  }
+}

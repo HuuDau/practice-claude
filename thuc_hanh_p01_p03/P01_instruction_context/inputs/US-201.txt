@@ -1,0 +1,2 @@
+Là khách hàng, tôi muốn đặt lại mật khẩu qua email.
+ Link đặt lại hết hạn sau 30 phút. Nếu email chưa đăng ký, hệ thống vẫn hiển thị cùng một thông báo thành công để tránh lộ tài khoản.

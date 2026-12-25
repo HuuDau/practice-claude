@@ -1,0 +1,47 @@
+{
+  "story_id": "US-202",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Người dùng đã đăng nhập có vai trò Auditor và đang ở trang audit log",
+      "when": "Trang được hiển thị",
+      "then": "Nút Export được hiển thị",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-2",
+      "given": "Người dùng đã đăng nhập không có vai trò Auditor và đang ở trang audit log",
+      "when": "Trang được hiển thị",
+      "then": "Nút Export không được hiển thị",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-3",
+      "given": "Người dùng Auditor đang xem audit log",
+      "when": "Người dùng bấm nút Export",
+      "then": "Hệ thống tạo và tải về một file CSV chứa dữ liệu audit log",
+      "source_quote": "tôi muốn xuất audit log ra CSV"
+    },
+    {
+      "id": "AC-4",
+      "given": "Người dùng Auditor xuất audit log vào một ngày cụ thể",
+      "when": "File CSV được tạo",
+      "then": "Tên file chứa ngày xuất",
+      "source_quote": "tên file phải chứa ngày xuất"
+    },
+    {
+      "id": "AC-5",
+      "given": "Audit log có nhiều hơn 10.000 dòng thỏa điều kiện xuất",
+      "when": "Người dùng Auditor bấm Export",
+      "then": "File CSV chỉ chứa tối đa 10.000 dòng dữ liệu",
+      "source_quote": "mỗi lần xuất tối đa 10.000 dòng"
+    }
+  ],
+  "unknowns": [
+    "Định dạng ngày trong tên file là gì (ví dụ YYYY-MM-DD hay DDMMYYYY) và ngày theo múi giờ nào?",
+    "Quản trị viên không có vai trò Auditor có được xuất không, hay vai trò Auditor là điều kiện duy nhất (story nêu người dùng là quản trị viên nhưng nút chỉ dành cho Auditor)?",
+    "10.000 dòng có tính cả dòng tiêu đề không, và khi vượt giới hạn thì lấy những dòng nào (mới nhất hay cũ nhất)?",
+    "Khi dữ liệu vượt 10.000 dòng, có cần thông báo cho người dùng rằng kết quả bị cắt bớt không?",
+    "Phần tên file ngoài ngày xuất (tiền tố, phần mở rộng) có quy ước cụ thể nào không, và export áp dụng cho toàn bộ log hay theo bộ lọc đang chọn?"
+  ]
+}

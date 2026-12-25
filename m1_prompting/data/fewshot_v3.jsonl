@@ -1,0 +1,5 @@
+{"text": "Clicking 'Export PDF' on an invoice throws NullPointerException and the page shows a 500 error.", "label": "crash", "severity": "high", "reason": "Request fails with 500; export flow blocked."}
+{"text": "The 'Save' button overlaps the footer on screens narrower than 360px, but you can still tap it.", "label": "ui", "severity": "low", "reason": "Layout overlap, action still possible."}
+{"text": "Any logged-in user can open /admin/users by typing the URL and see everyone's email addresses.", "label": "security", "severity": "critical", "reason": "Unauthorised access to personal data."}
+{"text": "Monthly report totals are double-counting refunds since last Tuesday's release.", "label": "data", "severity": "high", "reason": "Wrong figures in a business report."}
+{"text": "It would be nice if the dashboard had a dark mode.", "label": "not_a_bug", "severity": "low", "reason": "Feature request, not a defect."}

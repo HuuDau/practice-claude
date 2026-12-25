@@ -1,0 +1,5 @@
+Bối cảnh: hệ thống quản lý kho được viết từ năm 2015, hiện có 3 kho và khoảng 40 thủ kho. Năm ngoái team từng thử làm chức năng này nhưng dừng lại vì đổi nhân sự. Chị Hoa ở kho số 2 là người góp ý nhiều nhất.
+
+Là thủ kho, tôi muốn được cảnh báo khi hàng sắp hết. Khi tồn kho của một mặt hàng thấp hơn mức tối thiểu, hệ thống gửi email cho thủ kho phụ trách. Mỗi mặt hàng chỉ gửi tối đa một email mỗi ngày.
+
+Ghi chú họp: mọi người thích màu cam cho biểu tượng cảnh báo nhưng chưa quyết định. Có người hỏi về thông báo SMS, việc này để giai đoạn sau.

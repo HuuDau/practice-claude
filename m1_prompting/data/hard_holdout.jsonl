@@ -1,0 +1,8 @@
+{"text": "Bulk import of 50k rows fails with 'upstream request timeout' from the load balancer; 5k rows import fine.", "label": "performance"}
+{"text": "Worker service slowly uses more CPU over a week until health checks fail and Kubernetes restarts it.", "label": "performance"}
+{"text": "Order list shows dates one day earlier than what is stored in the database (UTC vs local time in the browser).", "label": "ui"}
+{"text": "SMS OTP not arriving for Viettel numbers; the SMS gateway vendor confirmed an outage on their side.", "label": "not_a_bug"}
+{"text": "When login fails, the response body contains the internal hostname and the database user name.", "label": "security"}
+{"text": "Clicking 'Approve' on a leave request throws IllegalStateException and the request stays pending.", "label": "crash"}
+{"text": "Phone number field accepts letters and saves them to the customer record.", "label": "data"}
+{"text": "Dashboard takes 40 seconds to load for managers with many teams, but eventually shows correct data.", "label": "performance"}
