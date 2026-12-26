@@ -33,6 +33,31 @@ test("args disable tools and use our own system prompt", async () => {
   assert.ok(a.includes("-p"));
 });
 
+test("structured outputs: schema goes to the CLI as --json-schema, unsupported keywords stripped", async () => {
+  const { claudeArgs, apiSchema } = await import("../common/llm.js");
+  const { ACCEPTANCE_CRITERIA } = await import("../thuc_hanh_p01_p03/schemas.js");
+  const strict = await apiSchema(ACCEPTANCE_CRITERIA);
+  const text = JSON.stringify(strict);
+  assert.doesNotMatch(text, /"minLength"|"maxItems"/); // the API cannot enforce these; Ajv still checks them
+  assert.deepEqual(strict.properties.status.enum, ["ok", "cannot_extract"]);
+  const a = claudeArgs("/tmp/s.txt", strict);
+  assert.deepEqual(JSON.parse(a[a.indexOf("--json-schema") + 1]), strict);
+  assert.ok(!claudeArgs("/tmp/s.txt").includes("--json-schema"));
+});
+
+test("structured outputs: the CLI's structured_output field wins over result text", async () => {
+  const { parseClaudeOutput } = await import("../common/llm.js");
+  assert.equal(parseClaudeOutput('{"is_error":false,"result":"{\\"n\\":7}","structured_output":{"n":7}}'), '{"n":7}');
+});
+
+test("escape hatch: cannot_extract is a valid P01 output, unknown status is rejected", async () => {
+  const { ACCEPTANCE_CRITERIA } = await import("../thuc_hanh_p01_p03/schemas.js");
+  const { parseAndValidate } = await import("../m1_prompting/schemas.js");
+  const out = { status: "cannot_extract", story_id: "US-206", criteria: [], unknowns: ["Input là log lỗi, không phải user story."] };
+  assert.equal(parseAndValidate(JSON.stringify(out), ACCEPTANCE_CRITERIA).status, "cannot_extract");
+  assert.throws(() => parseAndValidate(JSON.stringify({ ...out, status: "maybe" }), ACCEPTANCE_CRITERIA));
+});
+
 test("usage-limit and auth errors are reported clearly", async () => {
   const { parseClaudeOutput, UsageLimitError } = await import("../common/llm.js");
   assert.throws(() => parseClaudeOutput('{"is_error":true,"result":"Claude usage limit reached"}'), UsageLimitError);

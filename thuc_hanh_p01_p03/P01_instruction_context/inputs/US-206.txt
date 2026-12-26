@@ -1,0 +1,4 @@
+2026-12-20 10:31:02 ERROR [OrderService] java.lang.NullPointerException: Cannot invoke "Customer.getEmail()" because "customer" is null
+    at com.shop.order.OrderService.sendConfirmation(OrderService.java:88)
+    at com.shop.order.OrderService.checkout(OrderService.java:54)
+2026-12-20 10:31:02 WARN  [RetryQueue] job 7713 scheduled for retry in 30s
