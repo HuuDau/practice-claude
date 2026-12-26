@@ -1,0 +1,27 @@
+{
+  "status": "ok",
+  "story_id": "US-203",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Người dùng đã đăng nhập và đang ở nơi có thể đổi ảnh đại diện",
+      "when": "Người dùng chọn một file ảnh hợp lệ và tải lên",
+      "then": "Hệ thống lưu file và dùng làm ảnh đại diện của người dùng",
+      "source_quote": "tôi muốn tải ảnh đại diện lên"
+    },
+    {
+      "id": "AC-2",
+      "given": "Người dùng chọn một file ảnh có dung lượng vượt quá giới hạn cho phép",
+      "when": "Người dùng tải file đó lên",
+      "then": "Hệ thống từ chối file, không lưu và hiển thị thông báo lỗi cho người dùng",
+      "source_quote": "File quá lớn phải bị từ chối."
+    }
+  ],
+  "unknowns": [
+    "Giới hạn dung lượng tối đa của file ảnh là bao nhiêu (ví dụ MB)?",
+    "Những định dạng ảnh nào được chấp nhận (JPG, PNG, GIF, WebP...)?",
+    "Thông báo lỗi khi từ chối file quá lớn có nội dung cụ thể như thế nào?",
+    "\"Trang phải tải nhanh\" cụ thể là bao nhiêu giây hoặc chỉ số nào, và áp dụng cho trang nào?",
+    "Có yêu cầu về kích thước/độ phân giải ảnh, cắt hoặc thay đổi kích thước ảnh không?"
+  ]
+}

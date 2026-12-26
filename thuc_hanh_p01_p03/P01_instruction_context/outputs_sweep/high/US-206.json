@@ -1,0 +1,8 @@
+{
+  "status": "cannot_extract",
+  "story_id": "US-206",
+  "criteria": [],
+  "unknowns": [
+    "Nội dung trong thẻ story là log lỗi (NullPointerException trong OrderService.sendConfirmation và cảnh báo RetryQueue), không phải user story nên không thể trích acceptance criteria."
+  ]
+}

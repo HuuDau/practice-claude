@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { schemaErrors } from "../m1_prompting/schemas.js";
+import { parseAndValidate, schemaErrors } from "../m1_prompting/schemas.js";
 import { ACCEPTANCE_CRITERIA, PAYROLL_REVIEW, TRIAGE } from "./schemas.js";
 
 export const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -90,4 +90,71 @@ export function checkPrompt(lab, dapAn) {
     add(!/TODO/.test(read(path.join(p.dir, "CONTROLS.md"))), "CONTROLS.md đã điền xong", "Ghi rõ control nào do code chặn, control nào chỉ là prompt");
   }
   return { p, checks: out, ok: out.every((c) => c.ok) };
+}
+
+// ---------------------------------------------------------------- an toàn dữ liệu + log từng lời gọi
+
+/**
+ * Escape thẻ bọc dữ liệu: "<story>" / "</story>" nằm TRONG dữ liệu được đổi thành "[story]" / "[/story]",
+ * để dữ liệu không đóng thẻ sớm rồi chèn chỉ thị giả ra ngoài. Dùng cho mọi slot dữ liệu.
+ */
+export function escapeTag(text, tag) {
+  return String(text).replace(new RegExp(`<(\\/?)\\s*${tag}\\b[^>]*>`, "gi"), `[$1${tag}]`);
+}
+
+export const promptHash = (...parts) => crypto.createHash("sha256").update(parts.join("\0")).digest("hex").slice(0, 8);
+
+/** Mỗi lần chạy có một run_id, để lọc calls.jsonl theo lần chạy (ví dụ khi tổng hợp sweep). */
+export const RUN_ID = new Date().toISOString().replace(/[-:.]/g, "").slice(0, 15) + "-" + process.pid;
+
+/**
+ * Model có log: mỗi lời gọi (kể cả lần retry) ghi một dòng JSON vào `logFile`:
+ * thời gian, template id, version, hash, input, lần gọi, trạng thái schema, model, backend, effort, ms, chi phí.
+ * ctx: { logFile, template, version, hash, input, effort }. Đổi model.ctx.input trước mỗi input mới.
+ */
+export function loggedModel(ctx) {
+  const model = async (system, messages, schema) => {
+    const { complete, MODEL, BACKEND, STRUCTURED } = await import("../common/llm.js");
+    const meta = {};
+    const row = {
+      time: new Date().toISOString(), run_id: RUN_ID, template: ctx.template, version: ctx.version, hash: ctx.hash,
+      input: ctx.input, attempt: Math.ceil(messages.length / 2), model: MODEL, backend: BACKEND, structured: STRUCTURED,
+    };
+    let text = null, err = null;
+    try {
+      text = await complete(system, messages, { schema, effort: ctx.effort ?? undefined, meta, ...(ctx.maxTokens ? { maxTokens: ctx.maxTokens } : {}) });
+      return text;
+    } catch (e) {
+      err = e;
+      throw e;
+    } finally {
+      let status = "error";
+      if (!err) {
+        // Cùng phép kiểm với callValidated, nên trạng thái trong log khớp với việc có retry hay không.
+        try { parseAndValidate(text, schema); status = "valid"; } catch { status = "invalid"; }
+      }
+      fs.mkdirSync(path.dirname(ctx.logFile), { recursive: true });
+      fs.appendFileSync(ctx.logFile, JSON.stringify({
+        ...row, status, ...(err ? { error: String(err.message).slice(0, 200) } : {}),
+        effort: meta.effort, ms: meta.ms, cost_usd: meta.cost_usd ?? null, usage: meta.usage ?? null, stop_reason: meta.stop_reason ?? null,
+      }) + "\n");
+    }
+  };
+  model.ctx = ctx;
+  return model;
+}
+
+/** Tổng hợp calls.jsonl của một lần chạy: số lời gọi, thời gian, chi phí. */
+export function callStats(logFile, runId = RUN_ID) {
+  if (!fs.existsSync(logFile)) return { calls: 0, invalid: 0, ms: 0, cost_usd: 0 };
+  const rows = jsonl(logFile).filter((r) => r.run_id === runId);
+  const sum = (k) => rows.reduce((n, r) => n + (Number(r[k]) || 0), 0);
+  return { calls: rows.length, invalid: rows.filter((r) => r.status !== "valid").length, ms: sum("ms"), cost_usd: Math.round(sum("cost_usd") * 10000) / 10000 };
+}
+
+/** Effort theo route: --effort trên dòng lệnh > effort.json > CLAUDE_EFFORT > mặc định của model. */
+export function routeEffort(lab, cliEffort) {
+  if (cliEffort) return cliEffort;
+  const f = path.join(ROOT, "effort.json");
+  return fs.existsSync(f) ? (JSON.parse(read(f))[lab] ?? null) : null;
 }

@@ -6,7 +6,8 @@ const sys = fs.readFileSync(args[args.indexOf("--system-prompt-file") + 1], "utf
 let input = "";
 process.stdin.on("data", (d) => (input += d));
 process.stdin.on("end", () => {
-  const out = (result, is_error = false) => console.log(JSON.stringify({ type: "result", is_error, result, args }));
+  // total_cost_usd / duration_ms like the real CLI, so per-call logging can be tested offline.
+  const out = (result, is_error = false) => console.log(JSON.stringify({ type: "result", is_error, result, args, total_cost_usd: 0.0012, duration_ms: 7 }));
   if (process.env.FAKE_MODE === "limit") return out("Claude usage limit reached · resets 5pm", true);
   if (args[args.indexOf("--tools") + 1] !== "") return out("tools must be disabled", true);
   if (sys.includes("You triage incoming bug reports")) {

@@ -1,0 +1,55 @@
+{
+  "status": "ok",
+  "story_id": "US-202",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Người dùng đã đăng nhập có vai trò Auditor và đang ở trang audit log",
+      "when": "Trang được hiển thị",
+      "then": "Nút Export được hiển thị cho người dùng đó",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-2",
+      "given": "Người dùng đã đăng nhập không có vai trò Auditor và đang ở trang audit log",
+      "when": "Trang được hiển thị",
+      "then": "Nút Export không được hiển thị",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-3",
+      "given": "Người dùng Auditor đang xem audit log",
+      "when": "Người dùng bấm nút Export",
+      "then": "Hệ thống tạo và trả về một file định dạng CSV chứa dữ liệu audit log",
+      "source_quote": "tôi muốn xuất audit log ra CSV"
+    },
+    {
+      "id": "AC-4",
+      "given": "Người dùng Auditor xuất audit log ra CSV vào một ngày cụ thể",
+      "when": "File CSV được tạo",
+      "then": "Tên file chứa ngày xuất",
+      "source_quote": "tên file phải chứa ngày xuất"
+    },
+    {
+      "id": "AC-5",
+      "given": "Audit log có nhiều hơn 10.000 dòng thỏa điều kiện xuất",
+      "when": "Người dùng Auditor thực hiện một lần xuất",
+      "then": "File CSV chứa tối đa 10.000 dòng",
+      "source_quote": "mỗi lần xuất tối đa 10.000 dòng"
+    },
+    {
+      "id": "AC-6",
+      "given": "Audit log có không quá 10.000 dòng thỏa điều kiện xuất",
+      "when": "Người dùng Auditor thực hiện một lần xuất",
+      "then": "File CSV chứa toàn bộ các dòng đó",
+      "source_quote": "mỗi lần xuất tối đa 10.000 dòng"
+    }
+  ],
+  "unknowns": [
+    "Story nói \"quản trị viên\" nhưng chỉ vai trò Auditor thấy nút Export: quản trị viên không có vai trò Auditor có được xuất không, hay hai vai trò này là một?",
+    "Định dạng ngày trong tên file là gì (ví dụ YYYYMMDD hay YYYY-MM-DD), múi giờ nào, và phần còn lại của tên file ra sao?",
+    "10.000 dòng có tính dòng tiêu đề không, và khi log vượt quá giới hạn thì chỉ cắt bớt hay có cách xuất phần còn lại (phân trang, chọn khoảng thời gian)?",
+    "Dòng nào được lấy khi vượt giới hạn (mới nhất hay cũ nhất) và xuất theo bộ lọc đang áp dụng hay toàn bộ audit log?",
+    "Người dùng không phải Auditor gọi trực tiếp API xuất thì hệ thống phản hồi thế nào (từ chối, mã lỗi)?"
+  ]
+}

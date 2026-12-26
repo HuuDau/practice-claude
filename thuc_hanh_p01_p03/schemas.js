@@ -32,12 +32,17 @@ export const PAYROLL_REVIEW = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["function", "line", "severity", "source_quote", "issue", "fix"],
+        // rule + reasoning = trace: mỗi kết luận chỉ ra business rule nào bị vi phạm và vì sao,
+        // để người duyệt kiểm lại từng finding. rule 0 = lỗi không thuộc rule nào (ví dụ crash).
+        // reasoning đứng trước severity/issue: model nêu căn cứ trước rồi mới kết luận.
+        required: ["function", "line", "source_quote", "rule", "reasoning", "severity", "issue", "fix"],
         properties: {
           function: { type: "string", minLength: 1 },
           line: { type: "integer", minimum: 1 },
-          severity: { enum: ["high", "medium"] },
           source_quote: { type: "string", minLength: 3 },
+          rule: { enum: [0, 1, 2, 3, 4, 5] },
+          reasoning: { type: "string", minLength: 10, maxLength: 300 },
+          severity: { enum: ["high", "medium"] },
           issue: { type: "string", minLength: 3 },
           fix: { type: "string", minLength: 3 },
         },

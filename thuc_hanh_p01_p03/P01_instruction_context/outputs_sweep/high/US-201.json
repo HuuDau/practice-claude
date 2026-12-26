@@ -1,0 +1,41 @@
+{
+  "status": "ok",
+  "story_id": "US-201",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Khách hàng đã có tài khoản với email đã đăng ký",
+      "when": "Khách hàng yêu cầu đặt lại mật khẩu bằng email đó",
+      "then": "Hệ thống gửi email chứa link đặt lại mật khẩu đến email đó",
+      "source_quote": "Là khách hàng, tôi muốn đặt lại mật khẩu qua email."
+    },
+    {
+      "id": "AC-2",
+      "given": "Link đặt lại mật khẩu đã được tạo cách đây không quá 30 phút",
+      "when": "Khách hàng mở link để đặt lại mật khẩu",
+      "then": "Hệ thống chấp nhận link và cho phép đặt lại mật khẩu",
+      "source_quote": "Link đặt lại hết hạn sau 30 phút."
+    },
+    {
+      "id": "AC-3",
+      "given": "Link đặt lại mật khẩu đã được tạo cách đây quá 30 phút",
+      "when": "Khách hàng mở link để đặt lại mật khẩu",
+      "then": "Hệ thống từ chối link vì đã hết hạn và không cho đặt lại mật khẩu",
+      "source_quote": "Link đặt lại hết hạn sau 30 phút."
+    },
+    {
+      "id": "AC-4",
+      "given": "Email nhập vào chưa được đăng ký trong hệ thống",
+      "when": "Khách hàng gửi yêu cầu đặt lại mật khẩu",
+      "then": "Hệ thống hiển thị cùng một thông báo thành công như trường hợp email đã đăng ký và không gửi link đặt lại",
+      "source_quote": "Nếu email chưa đăng ký, hệ thống vẫn hiển thị cùng một thông báo thành công để tránh lộ tài khoản."
+    }
+  ],
+  "unknowns": [
+    "Nội dung chính xác của thông báo thành công là gì?",
+    "Link đặt lại có dùng được nhiều lần hay chỉ một lần trong thời hạn 30 phút?",
+    "Mật khẩu mới phải đáp ứng quy tắc nào (độ dài tối thiểu, ký tự bắt buộc)?",
+    "Khi email chưa đăng ký, có gửi email thông báo nào đến địa chỉ đó không, hay hoàn toàn không gửi gì?",
+    "Có giới hạn số lần yêu cầu đặt lại mật khẩu trong một khoảng thời gian không?"
+  ]
+}

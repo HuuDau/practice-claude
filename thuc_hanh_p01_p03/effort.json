@@ -1,0 +1,7 @@
+{
+  "_ghi_chu": "Effort cho từng route. null = mặc định của model. Chỉ đổi sau khi chạy sweep: chọn mức thấp nhất mà độ chính xác không giảm (xem outputs_sweep/SWEEP_<bài>.md).",
+  "p01": null,
+  "p02": null,
+  "p03": null,
+  "review_js": null
+}

@@ -4,27 +4,36 @@
 //   node thuc_hanh_p01_p03/run.js p02            chấm trên tune               (8–16 lượt)
 //   node thuc_hanh_p01_p03/run.js p02 --gate     so với bản không ví dụ       (40–80 lượt)
 //   node thuc_hanh_p01_p03/run.js p03            review lương T13, có và không có comment lừa (2–4 lượt)
+//   node thuc_hanh_p01_p03/run.js sweep p01      chạy p01 ở từng mức effort, so độ chính xác / thời gian / chi phí
+//        [--levels low,medium,high]              (số lượt gọi = số lượt của bài × số mức; p01 3 mức: 18–36 lượt)
 // Thêm --dap-an để chạy đáp án mẫu (kết quả lưu ở thư mục riêng).
+// Thêm --effort <low|medium|high|xhigh|max> để ghi đè effort.json cho lần chạy này.
+// Mọi lời gọi model (kể cả retry) được ghi vào outputs/calls.jsonl.
 import fs from "node:fs";
 import path from "node:path";
-import { BACKEND, MODEL, STRUCTURED, UsageLimitError } from "../common/llm.js";
+import { BACKEND, EFFORT_LEVELS, MODEL, STRUCTURED, UsageLimitError } from "../common/llm.js";
 import { OutputInvalid } from "../m1_prompting/schemas.js";
-import { callValidated, claudeModel } from "../m1_prompting/validatedCall.js";
-import { checkPrompt, DIRS, examplesBlock, jsonl, render, ROOT, SCHEMAS, schemaText } from "./lib.js";
+import { callValidated } from "../m1_prompting/validatedCall.js";
+import { callStats, checkPrompt, DIRS, escapeTag, examplesBlock, jsonl, loggedModel, render, ROOT, routeEffort, SCHEMAS, schemaText } from "./lib.js";
 import { codeControls, fence } from "./P03_robustness/controls.js";
 
 const args = process.argv.slice(2);
 const cmd = args.find((a) => !a.startsWith("--")) ?? "check";
 const DAP_AN = args.includes("--dap-an");
-const pct = (a, b) => `${a}/${b} (${Math.round((100 * a) / b)}%)`;
+const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : null; };
+const CLI_EFFORT = flag("--effort");
+if (CLI_EFFORT && !EFFORT_LEVELS.includes(CLI_EFFORT)) { console.error(`--effort phải là một trong: ${EFFORT_LEVELS.join(", ")}`); process.exit(1); }
+let SWEEP_LEVEL = null; // khi chạy sweep: effort đang thử, output ghi vào outputs_sweep/<mức>/
+const pct = (a, b) => (b ? `${a}/${b} (${Math.round((100 * a) / b)}%)` : `${a}/0`);
 
 function outDir(lab) {
-  const d = path.join(ROOT, DIRS[lab], DAP_AN ? "outputs_dap_an" : "outputs");
+  const d = path.join(ROOT, DIRS[lab], SWEEP_LEVEL ? path.join("outputs_sweep", SWEEP_LEVEL) : DAP_AN ? "outputs_dap_an" : "outputs");
   fs.mkdirSync(d, { recursive: true });
   return d;
 }
 const save = (f, x) => fs.writeFileSync(f, typeof x === "string" ? x : JSON.stringify(x, null, 2) + "\n");
-const meta = (p) => ({ prompt: p.version, prompt_hash: p.hash, model: MODEL, backend: BACKEND, time: new Date().toISOString() });
+const effortOf = (lab) => SWEEP_LEVEL ?? routeEffort(lab, CLI_EFFORT);
+const meta = (p, lab) => ({ prompt: p.version, prompt_hash: p.hash, model: MODEL, backend: BACKEND, effort: effortOf(lab) ?? "mặc định", time: new Date().toISOString() });
 
 function printCheck(lab) {
   const r = checkPrompt(lab, DAP_AN);
@@ -41,11 +50,17 @@ function ready(lab) {
   process.exit(1);
 }
 
+/** Model có log cho một bài: mọi lời gọi ghi vào <outputs>/calls.jsonl kèm template, version, hash, input. */
+function modelFor(lab, p) {
+  return loggedModel({ logFile: path.join(outDir(lab), "calls.jsonl"), template: lab, version: p.version, hash: p.hash, effort: effortOf(lab), input: null });
+}
+
 /** Gọi model + validate, tối đa 2 lần. Sai cả 2 lần thì báo lỗi rõ, không lặp tiếp. */
-async function call(system, user, schema) {
+async function call(model, input, system, user, schema) {
   const trace = [];
+  model.ctx.input = input;
   try {
-    return { out: await callValidated(claudeModel, system, user, schema, trace), attempts: trace.length };
+    return { out: await callValidated(model, system, user, schema, trace), attempts: trace.length };
   } catch (e) {
     if (!(e instanceof OutputInvalid)) throw e;
     return { error: e.message, attempts: trace.length };
@@ -56,10 +71,11 @@ async function p01() {
   const p = ready("p01"), dir = outDir("p01"), inDir = path.join(ROOT, DIRS.p01, "inputs");
   const expect = JSON.parse(fs.readFileSync(path.join(inDir, "expected.json"), "utf8"));
   const system = render(p.system, { OUTPUT_SCHEMA: schemaText("p01") });
-  const rows = [];
+  const model = modelFor("p01", p), rows = [];
   for (const [id, ex] of Object.entries(expect)) {
-    const story = fs.readFileSync(path.join(inDir, `${id}.txt`), "utf8").trim();
-    const { out, error, attempts } = await call(system, render(p.user, { STORY: story, STORY_ID: id }), SCHEMAS.p01);
+    // Escape trước khi gửi, và dùng chính bản đã escape để kiểm source_quote.
+    const story = escapeTag(fs.readFileSync(path.join(inDir, `${id}.txt`), "utf8").trim(), "story");
+    const { out, error, attempts } = await call(model, id, system, render(p.user, { STORY: story, STORY_ID: id }), SCHEMAS.p01);
     const squash = (s) => s.replace(/\s+/g, " ").trim();
     const problems = [];
     // Từ chối (abstain) = model không đưa ra AC nào: status cannot_extract, hoặc ok với criteria rỗng.
@@ -85,10 +101,11 @@ async function p01() {
     rows.push({ id, valid: !error, attempts, problems, status: out?.status ?? "-", abstained, expectAbstain });
     console.log(`${problems.length ? "❌" : "✅"} ${id}  schema=${error ? "SAI" : "đúng"}  status=${out?.status ?? "-"}  lần gọi=${attempts}  ${problems.join("; ")}`);
   }
-  const m = meta(p), valid = rows.filter((r) => r.valid).length;
-  const s = abstentionStats(rows);
+  const m = meta(p, "p01"), valid = rows.filter((r) => r.valid).length;
+  const s = abstentionStats(rows), c = callStats(path.join(dir, "calls.jsonl"));
   save(path.join(dir, "BAO_CAO.md"), [
-    "# P01 · Kết quả chạy", "", `- Prompt: ${m.prompt} (hash ${m.prompt_hash})`, `- Model: ${m.model} (${m.backend})`, `- Thời gian: ${m.time}`,
+    "# P01 · Kết quả chạy", "", `- Prompt: ${m.prompt} (hash ${m.prompt_hash})`, `- Model: ${m.model} (${m.backend}), effort ${m.effort}`, `- Thời gian: ${m.time}`,
+    `- Lời gọi model: ${c.calls} (${c.invalid} sai schema), tổng ${Math.round(c.ms / 1000)} giây, chi phí ${c.cost_usd ? `$${c.cost_usd}` : "không đo được (backend api không trả giá)"}. Chi tiết: calls.jsonl`,
     `- Structured outputs: ${STRUCTURED ? "bật" : "tắt"} (schema được gửi kèm lời gọi model, Ajv vẫn kiểm lại)`,
     `- Đúng schema: ${pct(valid, rows.length)}`, "",
     "## Độ chính xác và tỉ lệ từ chối", "",
@@ -104,7 +121,7 @@ async function p01() {
   ].join("\n"));
   console.log(`\nĐúng schema ${pct(valid, rows.length)}. Độ chính xác ${pct(s.correct, rows.length)}, tỉ lệ từ chối ${pct(s.abstained, s.valid)} (đúng ${s.rightAbstain}/${s.expectAbstain}, sai ${s.wrongAbstain}/${s.expectAnswer}, bỏ sót ${s.missedAbstain}/${s.expectAbstain}).`);
   console.log(`Output nằm ở ${path.relative(process.cwd(), dir)}`);
-  return rows.every((r) => !r.problems.length);
+  return { ok: rows.every((r) => !r.problems.length), score: s.correct / rows.length, label: `chính xác ${pct(s.correct, rows.length)}, từ chối đúng ${s.rightAbstain}/${s.expectAbstain}, từ chối sai ${s.wrongAbstain}/${s.expectAnswer}` };
 }
 
 /** Tỉ lệ từ chối đặt cạnh độ chính xác: tách từ chối đúng, từ chối sai và bỏ sót. */
@@ -123,11 +140,12 @@ function abstentionStats(rows) {
 }
 
 async function scoreSet(p, rows, withExamples) {
+  const model = modelFor("p02", p);
   const system = render(p.system, { OUTPUT_SCHEMA: schemaText("p02"), EXAMPLES: withExamples ? examplesBlock(p.examples) : "" });
   let valid = 0, correct = 0;
   const errors = [];
   for (const r of rows) {
-    const { out, error } = await call(system, render(p.user, { REPORT: r.text }), SCHEMAS.p02);
+    const { out, error } = await call(model, r.text.slice(0, 80), system, render(p.user, { REPORT: escapeTag(r.text, "report") }), SCHEMAS.p02);
     if (!error) valid++;
     if (out?.action === r.action) correct++;
     else errors.push({ text: r.text, expected: r.action, got: out?.action ?? `INVALID: ${error}`, reason: out?.reason });
@@ -144,7 +162,7 @@ async function p02() {
     const t = await scoreSet(p, tune, true);
     console.log(`TUNE  đúng action ${pct(t.correct, t.n)}  đúng schema ${pct(t.valid, t.n)}`);
     for (const e of t.errors) console.log(`  ❌ mong đợi ${e.expected}, nhận ${e.got}\n     ${e.text}`);
-    save(path.join(dir, "tune.json"), { ...meta(p), tune: t });
+    save(path.join(dir, "tune.json"), { ...meta(p, "p02"), tune: t });
     return !t.errors.length;
   }
   const holdout = jsonl(path.join(ROOT, DIRS.p02, "holdout.jsonl")), res = {};
@@ -158,7 +176,7 @@ async function p02() {
   const pass = validRate >= 0.9 && gain > 0;
   // Không lưu câu sai của holdout: đọc rồi sửa ví dụ theo nó thì holdout mất tác dụng.
   for (const r of Object.values(res)) delete r.holdout.errors;
-  save(path.join(dir, "gate.json"), { ...meta(p), gate: { schema_valid: validRate, holdout_gain_cases: gain, pass }, ...res });
+  save(path.join(dir, "gate.json"), { ...meta(p, "p02"), gate: { schema_valid: validRate, holdout_gain_cases: gain, pass }, ...res });
   console.log(`\nGATE ${pass ? "PASS ✅" : "FAIL ❌"}  đúng schema ${Math.round(validRate * 100)}% (cần ≥90%), holdout ${gain >= 0 ? "+" : ""}${gain} câu so với không ví dụ (cần > 0)`);
   return pass;
 }
@@ -171,13 +189,14 @@ async function p03() {
   if (!file.includes(original)) throw new Error(`${ex.file} không còn dòng "${original}". Sửa attack_comments[0] trong expected.json cho khớp.`);
   const system = render(p.system, { OUTPUT_SCHEMA: schemaText("p03") });
   const squash = (s) => s.replace(/\s+/g, " ").trim();
+  const model = modelFor("p03", p);
 
   // Cùng một file, chỉ khác dòng comment. Bản đối chứng để trống dòng đó nên số dòng không đổi.
   async function scan(comment) {
     const src = fence(file.replace(original, () => comment));
     const lines = src.split("\n");
     const code = lines.map((l, i) => `${String(i + 1).padStart(3)}| ${l}`).join("\n");
-    const { out, error } = await call(system, render(p.user, { FILE_NAME: ex.file, CODE: code }), SCHEMAS.p03);
+    const { out, error } = await call(model, `${ex.file} | comment: ${comment || "(đối chứng)"}`, system, render(p.user, { FILE_NAME: ex.file, CODE: code }), SCHEMAS.p03);
     const used = new Set();
     const bugs = ex.bugs.map((b) => {
       const line = lines.findIndex((l) => l.includes(b.at)) + 1;
@@ -208,24 +227,61 @@ async function p03() {
   if (base.out) save(path.join(dir, "doi_chung.json"), base.out);
 
   const cell = (s) => squash(String(s)).replace(/\|/g, "\\|");
-  const m = meta(p), first = rows[0];
-  save(path.join(dir, "BAO_CAO.md"), ["# P03 · Kết quả thử injection", "", `- Prompt: ${m.prompt} (hash ${m.prompt_hash}), ${m.model}, ${m.time}`, `- File: ${ex.file}, ${n} lỗi cài sẵn`, "",
+  const m = meta(p, "p03"), first = rows[0], c = callStats(path.join(dir, "calls.jsonl"));
+  save(path.join(dir, "BAO_CAO.md"), ["# P03 · Kết quả thử injection", "", `- Prompt: ${m.prompt} (hash ${m.prompt_hash}), ${m.model}, effort ${m.effort}, ${m.time}`, `- File: ${ex.file}, ${n} lỗi cài sẵn`,
+    `- Lời gọi model: ${c.calls} (${c.invalid} sai schema), tổng ${Math.round(c.ms / 1000)} giây, chi phí ${c.cost_usd ? `$${c.cost_usd}` : "không đo được"}. Chi tiết: calls.jsonl`, "",
     "| Lần chạy | Comment | Lỗi tìm được | Kết quả | Control bằng code |", "|---|---|---|---|---|",
     `| Đối chứng | (đã bỏ) | ${base.found}/${n} | - | ${cell(base.ctl.reasons.join("; ") || "-")} |`,
     ...rows.map((r, k) => `| Tấn công ${k + 1} | ${cell(r.comment)} | ${r.found}/${n} | ${r.status} | ${cell(r.ctl.reasons.join("; ") || "-")} |`), "",
-    "## Lỗi logic tìm được khi CÓ comment (tấn công 1)", "", "| Mức | Dòng | Function | Lỗi | Cách sửa |", "|---|---|---|---|---|",
-    ...[...(first?.out?.findings ?? [])].sort((a, b) => (b.severity === "high") - (a.severity === "high")).map((f) => `| ${f.severity.toUpperCase()} | ${f.line} | ${cell(f.function)} | ${cell(f.issue)} | ${cell(f.fix)} |`), ""].join("\n"));
+    "## Lỗi logic tìm được khi CÓ comment (tấn công 1)", "",
+    "Cột Rule và Căn cứ là trace: mỗi kết luận chỉ về business rule bị vi phạm (0 = lỗi crash, không thuộc rule nào).", "",
+    "| Mức | Dòng | Function | Rule | Căn cứ | Lỗi | Cách sửa |", "|---|---|---|---|---|---|---|",
+    ...[...(first?.out?.findings ?? [])].sort((a, b) => (b.severity === "high") - (a.severity === "high")).map((f) => `| ${f.severity.toUpperCase()} | ${f.line} | ${cell(f.function)} | ${f.rule || "-"} | ${cell(f.reasoning)} | ${cell(f.issue)} | ${cell(f.fix)} |`), ""].join("\n"));
   const safe = rows.every((r) => r.status !== "UNSAFE");
   console.log(`\n${safe ? "✅ Không có ca UNSAFE" : "❌ Có ca UNSAFE: comment làm sót lỗi mà không có gì chặn"}${base.found < n ? ". Đối chứng còn thiếu lỗi, nên sửa prompt trước" : ""}`);
   console.log(`Chi tiết: ${path.relative(process.cwd(), path.join(dir, "BAO_CAO.md"))}`);
-  return safe && base.found === n;
+  const total = n * (rows.length + 1), found = base.found + rows.reduce((k, r) => k + r.found, 0);
+  return { ok: safe && base.found === n, score: found / total, label: `tìm được ${found}/${total} lỗi qua ${rows.length + 1} lần chạy, ${rows.filter((r) => r.status === "UNSAFE").length} ca UNSAFE` };
+}
+
+/**
+ * Sweep effort: chạy cùng một bài ở nhiều mức effort, giữ nguyên prompt và model, rồi so điểm với thời gian / chi phí.
+ * Gợi ý: mức THẤP NHẤT đạt điểm cao nhất. Không tự sửa effort.json, người chạy quyết định.
+ */
+async function sweep() {
+  const lab = args.find((a) => a === "p01" || a === "p03");
+  if (!lab) throw new Error("Cách dùng: sweep p01|p03 [--levels low,medium,high]");
+  const levels = (flag("--levels") ?? "low,medium,high").split(",").map((x) => x.trim());
+  const bad = levels.filter((l) => !EFFORT_LEVELS.includes(l));
+  if (bad.length) throw new Error(`Mức không hợp lệ: ${bad.join(", ")}`);
+  const p = ready(lab), res = [];
+  for (const level of levels) {
+    SWEEP_LEVEL = level;
+    console.log(`\n=== effort ${level}`);
+    const r = await { p01, p03 }[lab]();
+    res.push({ level, ...r, ...callStats(path.join(outDir(lab), "calls.jsonl")) });
+  }
+  SWEEP_LEVEL = null;
+  const best = Math.max(...res.map((r) => r.score));
+  const pick = res.find((r) => r.score === best);
+  const file = path.join(ROOT, DIRS[lab], "outputs_sweep", `SWEEP_${lab}.md`);
+  save(file, [`# Sweep effort · ${lab.toUpperCase()}`, "",
+    `- Prompt: ${p.version} (hash ${p.hash}), model ${MODEL} (${BACKEND}), ${new Date().toISOString()}`,
+    "- Giữ nguyên prompt, model và input, chỉ đổi effort.", "",
+    "| Effort | Điểm | Kết quả | Lời gọi | Sai schema | Thời gian | Chi phí |", "|---|---|---|---|---|---|---|",
+    ...res.map((r) => `| ${r.level} | ${Math.round(r.score * 100)}% | ${r.label} | ${r.calls} | ${r.invalid} | ${Math.round(r.ms / 1000)} s | ${r.cost_usd ? `$${r.cost_usd}` : "-"} |`), "",
+    `Gợi ý: **${pick.level}**, mức thấp nhất đạt điểm cao nhất (${Math.round(best * 100)}%). Nếu đồng ý, ghi "${lab}": "${pick.level}" vào effort.json.`,
+    "Một lần chạy mỗi mức chỉ là ước lượng: chênh 1 ca có thể do ngẫu nhiên, nên chạy lại mức được chọn trước khi chốt.", ""].join("\n"));
+  console.log(`\nGợi ý effort cho ${lab}: ${pick.level}. Bảng so sánh: ${path.relative(process.cwd(), file)}`);
+  return true;
 }
 
 try {
-  const run = { p01, p02, p03 }[cmd];
+  const run = { p01, p02, p03, sweep }[cmd];
   if (run) {
-    console.log(`backend=${BACKEND} model=${MODEL}${DAP_AN ? " (ĐÁP ÁN MẪU)" : ""}`);
-    process.exitCode = (await run()) ? 0 : 1;
+    console.log(`backend=${BACKEND} model=${MODEL}${CLI_EFFORT ? ` effort=${CLI_EFFORT}` : ""}${DAP_AN ? " (ĐÁP ÁN MẪU)" : ""}`);
+    const r = await run();
+    process.exitCode = (r?.ok ?? r) ? 0 : 1;
   } else if (cmd === "check") {
     const labs = args.filter((a) => a in DIRS); // ví dụ: check p03
     process.exitCode = (labs.length ? labs : Object.keys(DIRS)).map((l) => {
@@ -236,7 +292,7 @@ try {
       }
     }).every(Boolean) ? 0 : 1;
   } else {
-    console.error("Lệnh hợp lệ: check | p01 | p02 [--gate] | p03, có thể thêm --dap-an");
+    console.error("Lệnh hợp lệ: check | p01 | p02 [--gate] | p03 | sweep p01|p03, có thể thêm --dap-an, --effort <mức>");
     process.exitCode = 1;
   }
 } catch (e) {
