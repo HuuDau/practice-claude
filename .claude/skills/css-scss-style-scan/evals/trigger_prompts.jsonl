@@ -1,0 +1,24 @@
+{"id":"P01","expect":true,"prompt":"Scan giúp tôi file styles/app.css"}
+{"id":"P02","expect":true,"prompt":"Sonar báo \"Expected selector \".btn\" to come before selector \".btn:hover\"\" ở styles/app.css dòng 8, sửa giúp tôi"}
+{"id":"P03","expect":true,"prompt":"Kiểm tra styles/app.css có selector bị khai báo trùng không"}
+{"id":"P04","expect":true,"prompt":"Fix lỗi no-descending-specificity trong styles/table.scss"}
+{"id":"P05","expect":true,"prompt":"Review thứ tự selector trong styles/table.scss"}
+{"id":"P06","expect":true,"prompt":"styles/app.css bị Stylelint báo no-duplicate-selectors, xử lý giúp"}
+{"id":"P07","expect":true,"prompt":"Trước khi merge, quét styles/app.css xem có chỗ nào :hover đứng trước selector thường không"}
+{"id":"P08","expect":true,"prompt":"Quality gate Sonar fail: Expected selector \"tr > td\" to come before selector \"tr.md-row-level-1 > td\" trong styles/table.scss"}
+{"id":"P09","expect":true,"prompt":"Gộp các block CSS bị trùng selector trong styles/app.css"}
+{"id":"P10","expect":true,"prompt":"Check specificity order của styles/table.scss giúp mình"}
+{"id":"P11","expect":true,"prompt":"Chạy scan lỗi Sonar về thứ tự selector cho styles/app.css"}
+{"id":"P12","expect":true,"prompt":"Trong styles/app.css selector cụ thể đang nằm trước selector ít cụ thể, sắp xếp lại giúp"}
+{"id":"N01","expect":false,"prompt":"Specificity trong CSS là gì?"}
+{"id":"N02","expect":false,"prompt":"Viết CSS làm nút bo góc màu xanh"}
+{"id":"N03","expect":false,"prompt":"Làm sao căn giữa div bằng flexbox?"}
+{"id":"N04","expect":false,"prompt":"Giải thích cascade khi hai rule CSS cùng specificity"}
+{"id":"N05","expect":false,"prompt":"Review file scripts/util.js giúp tôi"}
+{"id":"N06","expect":false,"prompt":"Đổi màu nền .header trong styles/app.css sang #333"}
+{"id":"N07","expect":false,"prompt":"Thêm media query cho styles/app.css để hiển thị tốt trên mobile"}
+{"id":"N08","expect":false,"prompt":"Format lại styles/app.css, thụt lề 2 spaces"}
+{"id":"N09","expect":false,"prompt":"Stylelint báo color-no-invalid-hex trong styles/app.css, sửa sao?"}
+{"id":"N10","expect":false,"prompt":"Rule no-descending-specificity khác gì no-duplicate-selectors?"}
+{"id":"N11","expect":false,"prompt":"Chuyển styles/app.css sang Tailwind"}
+{"id":"N12","expect":false,"prompt":"Review styles/app.css về khả năng tiếp cận (độ tương phản màu, kích thước chữ)"}
