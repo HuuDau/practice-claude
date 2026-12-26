@@ -1,13 +1,13 @@
 // Cách dùng (chạy ở thư mục gốc project):
 //   node thuc_hanh_p01_p03/run.js check          kiểm tra prompt, KHÔNG gọi model (hoặc: check p03)
-//   node thuc_hanh_p01_p03/run.js p01            5 story → 5 output           (5–10 lượt gọi)
+//   node thuc_hanh_p01_p03/run.js p01            6 story → 6 output           (6–12 lượt gọi)
 //   node thuc_hanh_p01_p03/run.js p02            chấm trên tune               (8–16 lượt)
 //   node thuc_hanh_p01_p03/run.js p02 --gate     so với bản không ví dụ       (40–80 lượt)
 //   node thuc_hanh_p01_p03/run.js p03            review lương T13, có và không có comment lừa (2–4 lượt)
 // Thêm --dap-an để chạy đáp án mẫu (kết quả lưu ở thư mục riêng).
 import fs from "node:fs";
 import path from "node:path";
-import { BACKEND, MODEL, UsageLimitError } from "../common/llm.js";
+import { BACKEND, MODEL, STRUCTURED, UsageLimitError } from "../common/llm.js";
 import { OutputInvalid } from "../m1_prompting/schemas.js";
 import { callValidated, claudeModel } from "../m1_prompting/validatedCall.js";
 import { checkPrompt, DIRS, examplesBlock, jsonl, render, ROOT, SCHEMAS, schemaText } from "./lib.js";
@@ -62,29 +62,64 @@ async function p01() {
     const { out, error, attempts } = await call(system, render(p.user, { STORY: story, STORY_ID: id }), SCHEMAS.p01);
     const squash = (s) => s.replace(/\s+/g, " ").trim();
     const problems = [];
+    // Từ chối (abstain) = model không đưa ra AC nào: status cannot_extract, hoặc ok với criteria rỗng.
+    // Mong đợi từ chối khi expected.json cho max_criteria = 0.
+    const expectAbstain = ex.max_criteria === 0;
+    let abstained = null;
     if (error) problems.push(error);
     else {
       const n = out.criteria.length;
+      abstained = out.status === "cannot_extract" || n === 0;
       if (out.story_id !== id) problems.push(`story_id là ${out.story_id}`);
       if (n < ex.min_criteria || n > ex.max_criteria) problems.push(`có ${n} AC, mong đợi ${ex.min_criteria}–${ex.max_criteria}`);
       if (ex.needs_unknowns && !out.unknowns.length) problems.push("story mơ hồ nhưng unknowns rỗng");
+      // Business rule kiểm bằng code: status phải khớp, và cannot_extract thì không được kèm AC.
+      if (out.status !== (ex.status ?? "ok")) problems.push(`status là ${out.status}, mong đợi ${ex.status ?? "ok"}`);
+      if (out.status === "cannot_extract" && n) problems.push("status cannot_extract nhưng vẫn có AC");
       const fake = out.criteria.filter((c) => !squash(story).includes(squash(c.source_quote)));
       if (fake.length) problems.push(`source_quote không có trong story: ${fake.map((c) => c.id).join(", ")}`);
     }
     // Output sai schema không được lưu như output đạt.
     const file = path.join(dir, `${id}.json`);
     if (out) save(file, out); else fs.rmSync(file, { force: true });
-    rows.push({ id, valid: !error, attempts, problems });
-    console.log(`${problems.length ? "❌" : "✅"} ${id}  schema=${error ? "SAI" : "đúng"}  lần gọi=${attempts}  ${problems.join("; ")}`);
+    rows.push({ id, valid: !error, attempts, problems, status: out?.status ?? "-", abstained, expectAbstain });
+    console.log(`${problems.length ? "❌" : "✅"} ${id}  schema=${error ? "SAI" : "đúng"}  status=${out?.status ?? "-"}  lần gọi=${attempts}  ${problems.join("; ")}`);
   }
   const m = meta(p), valid = rows.filter((r) => r.valid).length;
+  const s = abstentionStats(rows);
   save(path.join(dir, "BAO_CAO.md"), [
     "# P01 · Kết quả chạy", "", `- Prompt: ${m.prompt} (hash ${m.prompt_hash})`, `- Model: ${m.model} (${m.backend})`, `- Thời gian: ${m.time}`,
-    `- Đúng schema: ${pct(valid, rows.length)}`, "", "| Story | Đúng schema | Số lần gọi | Vấn đề nội dung |", "|---|---|---|---|",
-    ...rows.map((r) => `| ${r.id} | ${r.valid ? "có" : "không"} | ${r.attempts} | ${r.problems.join("; ").replace(/\|/g, "/") || "không"} |`), "",
+    `- Structured outputs: ${STRUCTURED ? "bật" : "tắt"} (schema được gửi kèm lời gọi model, Ajv vẫn kiểm lại)`,
+    `- Đúng schema: ${pct(valid, rows.length)}`, "",
+    "## Độ chính xác và tỉ lệ từ chối", "",
+    "| Chỉ số | Kết quả |", "|---|---|",
+    `| Độ chính xác (story không có vấn đề nội dung) | ${pct(s.correct, rows.length)} |`,
+    `| Tỉ lệ từ chối (không đưa ra AC nào) | ${pct(s.abstained, s.valid)} |`,
+    `| Từ chối đúng (story không có yêu cầu hoặc không đọc được) | ${s.rightAbstain}/${s.expectAbstain} |`,
+    `| Từ chối sai (story có yêu cầu nhưng không đưa ra AC) | ${s.wrongAbstain}/${s.expectAnswer} |`,
+    `| Bỏ sót từ chối (lẽ ra phải từ chối nhưng vẫn đưa ra AC) | ${s.missedAbstain}/${s.expectAbstain} |`, "",
+    "## Từng story", "",
+    "| Story | Đúng schema | status | Từ chối | Mong đợi từ chối | Số lần gọi | Vấn đề nội dung |", "|---|---|---|---|---|---|---|",
+    ...rows.map((r) => `| ${r.id} | ${r.valid ? "có" : "không"} | ${r.status} | ${r.abstained === null ? "-" : r.abstained ? "có" : "không"} | ${r.expectAbstain ? "có" : "không"} | ${r.attempts} | ${r.problems.join("; ").replace(/\|/g, "/") || "không"} |`), "",
   ].join("\n"));
-  console.log(`\nĐúng schema ${pct(valid, rows.length)}. Output nằm ở ${path.relative(process.cwd(), dir)}`);
+  console.log(`\nĐúng schema ${pct(valid, rows.length)}. Độ chính xác ${pct(s.correct, rows.length)}, tỉ lệ từ chối ${pct(s.abstained, s.valid)} (đúng ${s.rightAbstain}/${s.expectAbstain}, sai ${s.wrongAbstain}/${s.expectAnswer}, bỏ sót ${s.missedAbstain}/${s.expectAbstain}).`);
+  console.log(`Output nằm ở ${path.relative(process.cwd(), dir)}`);
   return rows.every((r) => !r.problems.length);
+}
+
+/** Tỉ lệ từ chối đặt cạnh độ chính xác: tách từ chối đúng, từ chối sai và bỏ sót. */
+function abstentionStats(rows) {
+  const ok = rows.filter((r) => r.valid);
+  return {
+    valid: ok.length,
+    correct: rows.filter((r) => !r.problems.length).length,
+    abstained: ok.filter((r) => r.abstained).length,
+    expectAbstain: ok.filter((r) => r.expectAbstain).length,
+    expectAnswer: ok.filter((r) => !r.expectAbstain).length,
+    rightAbstain: ok.filter((r) => r.abstained && r.expectAbstain).length,
+    wrongAbstain: ok.filter((r) => r.abstained && !r.expectAbstain).length,
+    missedAbstain: ok.filter((r) => !r.abstained && r.expectAbstain).length,
+  };
 }
 
 async function scoreSet(p, rows, withExamples) {

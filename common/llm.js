@@ -24,16 +24,38 @@ export async function client() {
   return _client;
 }
 
-/** One model call. Returns the text content. */
+// Structured outputs: when a caller passes a JSON Schema, the model is constrained to it
+// (API: output_config.format, CLI: --json-schema). Keywords the API cannot enforce
+// (minLength, minimum, maxItems...) are stripped from what is sent; Ajv still checks them
+// in code afterwards (validatedCall.js). LLM_STRUCTURED=off turns this off for comparisons.
+export const STRUCTURED = process.env.LLM_STRUCTURED !== "off";
+
+/** Schema in the form the API accepts, or null when structured outputs are off / not wanted. */
+export async function apiSchema(schema) {
+  if (!STRUCTURED || !schema) return null;
+  const { jsonSchemaOutputFormat } = await import("@anthropic-ai/sdk/helpers/json-schema");
+  return jsonSchemaOutputFormat(schema).schema;
+}
+
+/** One model call. Returns the text content (JSON text when opts.schema is given). */
 export async function complete(system, messages, opts = {}) {
   return BACKEND === "api" ? completeViaApi(system, messages, opts) : completeViaClaudeCode(system, messages, opts);
 }
 
-async function completeViaApi(system, messages, { maxTokens = MAX_TOKENS, ...rest } = {}) {
+async function completeViaApi(system, messages, { maxTokens = MAX_TOKENS, schema, ...rest } = {}) {
   const c = await client();
+  const strict = await apiSchema(schema);
   // temperature 0 for reproducible evals
-  const resp = await c.messages.create({ model: MODEL, max_tokens: maxTokens, temperature: 0, system, messages, ...rest });
-  return resp.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  const resp = await c.messages.create({
+    model: MODEL, max_tokens: maxTokens, temperature: 0, system, messages,
+    ...(strict ? { output_config: { format: { type: "json_schema", schema: strict } } } : {}),
+    ...rest,
+  });
+  // A response that did not finish normally may hold cut-off or non-matching JSON: return nothing,
+  // so validatedCall reports it and re-prompts once instead of using it.
+  if (strict && resp.stop_reason !== "end_turn") return "";
+  const texts = resp.content.filter((b) => b.type === "text").map((b) => b.text);
+  return strict ? (texts.at(-1) ?? "") : texts.join("");
 }
 
 // ---------------------------------------------------------------- Claude Code backend
@@ -49,7 +71,7 @@ export function flattenMessages(messages) {
   return `<conversation_so_far>\n${history}\n</conversation_so_far>\n\n${text(messages.at(-1))}`;
 }
 
-export function claudeArgs(systemFile) {
+export function claudeArgs(systemFile, schema = null) {
   return [
     "-p",                                  // print mode: one answer, then exit
     "--system-prompt-file", systemFile,    // OUR system prompt replaces Claude Code's default one
@@ -59,6 +81,7 @@ export function claudeArgs(systemFile) {
     "--no-session-persistence",
     "--setting-sources", "",               // ignore user/project settings (hooks, permissions)
     "--strict-mcp-config",                 // no MCP servers
+    ...(schema ? ["--json-schema", JSON.stringify(schema)] : []), // structured output
   ];
 }
 
@@ -77,6 +100,8 @@ export function parseClaudeOutput(stdout) {
     if (/auth|log ?in|sign(ed)? in/i.test(msg)) throw new Error(`Claude Code is not signed in. Run \`claude\` once and log in with your Pro account.\n${msg}`);
     throw new Error(`Claude Code error: ${msg}`);
   }
+  // With --json-schema the CLI puts the schema-constrained object in structured_output.
+  if (data.structured_output !== undefined && data.structured_output !== null) return JSON.stringify(data.structured_output);
   return String(data.result ?? "");
 }
 
@@ -89,7 +114,8 @@ function runClaude(args, input) {
     child = spawn(process.execPath, [bin, ...args], opts);
   } else if (process.platform === "win32") {
     // On Windows an npm-installed `claude` is a .cmd shim, which needs a shell; quote every arg ("" stays an empty arg).
-    child = spawn([bin, ...args].map((a) => `"${a}"`).join(" "), { ...opts, shell: true });
+    // Inner quotes (the --json-schema JSON) are escaped as \" so the CLI receives them literally.
+    child = spawn([bin, ...args].map((a) => `"${a.replace(/"/g, '\\"')}"`).join(" "), { ...opts, shell: true });
   } else {
     child = spawn(bin, args, opts);
   }
@@ -104,11 +130,11 @@ function runClaude(args, input) {
   });
 }
 
-async function completeViaClaudeCode(system, messages) {
+async function completeViaClaudeCode(system, messages, { schema } = {}) {
   const systemFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "l2c-")), "system.txt");
   fs.writeFileSync(systemFile, system, "utf8");
   try {
-    return parseClaudeOutput(await runClaude(claudeArgs(systemFile), flattenMessages(messages)));
+    return parseClaudeOutput(await runClaude(claudeArgs(systemFile, await apiSchema(schema)), flattenMessages(messages)));
   } finally {
     fs.rmSync(path.dirname(systemFile), { recursive: true, force: true });
   }

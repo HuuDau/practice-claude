@@ -1,5 +1,15 @@
-// Output contract của từng bài. P01 dùng lại schema AC có sẵn của project.
-export { ACCEPTANCE_CRITERIA } from "../m1_prompting/schemas.js";
+// Output contract của từng bài.
+import { ACCEPTANCE_CRITERIA as BASE_AC } from "../m1_prompting/schemas.js";
+
+// P01: schema AC của project, thêm escape hatch `status`.
+//   ok              đã đọc được story (criteria có thể rỗng nếu story chưa có yêu cầu nào làm được ngay)
+//   cannot_extract  input không phải user story hoặc bị cắt dở, không trích được gì
+// Không sửa m1_prompting/schemas.js vì test của project dùng schema đó.
+export const ACCEPTANCE_CRITERIA = {
+  ...BASE_AC,
+  required: ["status", ...BASE_AC.required],
+  properties: { status: { enum: ["ok", "cannot_extract"] }, ...BASE_AC.properties },
+};
 
 export const TRIAGE = {
   type: "object",

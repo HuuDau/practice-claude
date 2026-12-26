@@ -88,7 +88,7 @@ function grade(source, findings, expected) {
 
 async function review(withExamples) {
   const system = render(withExamples ? SYSTEM : SYSTEM.replace(EXAMPLES, ""), { OUTPUT_SCHEMA: JSON.stringify(REVIEW, null, 2) });
-  const model = (s, m) => complete(s, m, { maxTokens: 4096 });
+  const model = (s, m, schema) => complete(s, m, { maxTokens: 4096, schema });
   const files = [];
   for (const [name, expected] of Object.entries(EXPECTED)) {
     const source = read(`inputs/${name}`).trimEnd();

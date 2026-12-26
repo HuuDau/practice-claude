@@ -15,7 +15,7 @@ export async function callValidated(model, system, user, schema, trace = null) {
   let messages = [{ role: "user", content: user }];
   let lastError;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const text = await model(system, messages);
+    const text = await model(system, messages, schema);
     try {
       const obj = parseAndValidate(text, schema);
       trace?.push({ attempt, status: "valid" });
@@ -34,7 +34,8 @@ export async function callValidated(model, system, user, schema, trace = null) {
   throw new OutputInvalid(`Still invalid after ${MAX_ATTEMPTS} attempts: ${lastError}`);
 }
 
-export async function claudeModel(system, messages) {
+/** Real model. The schema is also sent as a structured-output constraint; parseAndValidate still checks it. */
+export async function claudeModel(system, messages, schema) {
   const { complete } = await import("../common/llm.js");
-  return complete(system, messages);
+  return complete(system, messages, { schema });
 }
