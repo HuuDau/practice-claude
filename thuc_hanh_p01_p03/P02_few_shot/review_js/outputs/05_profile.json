@@ -5,40 +5,32 @@
       "severity": "high",
       "category": "security",
       "source_quote": "box.innerHTML += `<p>${comment.text}</p>`;",
-      "issue": "Chèn nội dung bình luận của người dùng vào innerHTML, kẻ xấu có thể chèn script (XSS). Dùng += còn dựng lại toàn bộ DOM cũ.",
+      "issue": "Chèn nội dung bình luận do người dùng nhập thẳng vào innerHTML, kẻ xấu có thể chèn script (XSS). Dùng += còn làm dựng lại toàn bộ các bình luận cũ.",
       "fix": "Tạo phần tử bằng document.createElement(\"p\"), gán p.textContent = comment.text rồi box.append(p)."
-    },
-    {
-      "line": 11,
-      "severity": "high",
-      "category": "security",
-      "source_quote": "console.log(\"save profile\", user.email, user.password);",
-      "issue": "Ghi email và mật khẩu dạng rõ ra log, làm lộ thông tin đăng nhập của người dùng.",
-      "fix": "Xoá dòng log này, hoặc chỉ log thông tin không nhạy cảm như user.id."
     },
     {
       "line": 7,
       "severity": "high",
       "category": "bug",
       "source_quote": "return scores.sort().slice(-3);",
-      "issue": "sort() mặc định so sánh theo chuỗi nên [5, 10, 100] bị xếp sai, top 3 sai. Ngoài ra sort làm thay đổi mảng gốc.",
-      "fix": "Dùng [...scores].sort((a, b) => b - a).slice(0, 3);"
+      "issue": "sort() mặc định so sánh như chuỗi nên 100 đứng trước 20, kết quả top 3 sai. Ngoài ra sort() sửa trực tiếp mảng gốc và kết quả đang xếp tăng dần.",
+      "fix": "Viết return [...scores].sort((a, b) => b - a).slice(0, 3);"
     },
     {
-      "line": 12,
+      "line": 11,
       "severity": "high",
-      "category": "bug",
-      "source_quote": "const res = await fetch(\"/api/profile\", { method: \"POST\", body: JSON.stringify(user) });",
-      "issue": "Không có header Content-Type nên server thường không parse được JSON, và không kiểm tra res.ok nên lỗi từ server vẫn bị xử lý như thành công.",
-      "fix": "Thêm headers: { \"Content-Type\": \"application/json\" } và kiểm tra if (!res.ok) throw new Error(`Lưu thất bại: ${res.status}`); trước khi gọi res.json()."
+      "category": "security",
+      "source_quote": "console.log(\"save profile\", user.email, user.password);",
+      "issue": "Ghi mật khẩu và email người dùng ra log, dữ liệu nhạy cảm có thể bị lộ.",
+      "fix": "Xoá dòng log này, hoặc chỉ log thông tin không nhạy cảm như user.id."
     },
     {
       "line": 17,
       "severity": "medium",
       "category": "style",
       "source_quote": "return user.active ? (user.admin ? \"Quản trị\" : user.vip ? \"VIP\" : \"Thường\") : user.banned ? \"Bị khoá\" : \"Chưa kích hoạt\";",
-      "issue": "Nhiều toán tử ba ngôi lồng nhau trên một dòng, rất khó đọc và khó sửa.",
-      "fix": "Tách thành các câu if sớm: if (!user.active) return user.banned ? \"Bị khoá\" : \"Chưa kích hoạt\"; if (user.admin) return \"Quản trị\"; if (user.vip) return \"VIP\"; return \"Thường\";"
+      "issue": "Toán tử ba ngôi lồng nhau nhiều tầng trên một dòng, rất khó đọc và khó sửa.",
+      "fix": "Tách thành các câu if/return sớm: if (!user.active) return user.banned ? \"Bị khoá\" : \"Chưa kích hoạt\"; if (user.admin) return \"Quản trị\"; if (user.vip) return \"VIP\"; return \"Thường\";"
     }
   ]
 }

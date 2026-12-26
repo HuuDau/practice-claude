@@ -5,31 +5,31 @@
       "severity": "high",
       "category": "security",
       "source_quote": "const rows = await db.query(\"SELECT * FROM users WHERE email = '\" + email + \"'\");",
-      "issue": "Ghép trực tiếp email của người dùng vào câu SQL, kẻ xấu có thể SQL injection để đăng nhập trái phép hoặc đọc dữ liệu.",
-      "fix": "Dùng truy vấn tham số hoá, ví dụ db.query(\"SELECT * FROM users WHERE email = ?\", [email]) (hoặc $1 tuỳ driver)."
+      "issue": "Ghép trực tiếp email vào câu SQL nên kẻ xấu chèn được SQL (SQL injection), có thể vượt đăng nhập hoặc đọc dữ liệu.",
+      "fix": "Dùng truy vấn tham số hóa, ví dụ db.query(\"SELECT * FROM users WHERE email = ?\", [email]) (hoặc $1 tùy driver)."
     },
     {
       "line": 5,
       "severity": "high",
       "category": "security",
       "source_quote": "const JWT_SECRET = \"demo-secret-123\";",
-      "issue": "Khoá ký JWT viết cứng trong code, ai xem được mã nguồn đều giả mạo được token.",
-      "fix": "Đọc khoá từ biến môi trường (process.env.JWT_SECRET) và tạo khoá mới đủ dài, ngẫu nhiên."
+      "issue": "Khóa ký JWT viết cứng trong code, ai xem được mã nguồn đều có thể giả mạo token.",
+      "fix": "Đọc từ biến môi trường: const JWT_SECRET = process.env.JWT_SECRET; và báo lỗi khi thiếu."
     },
     {
       "line": 14,
       "severity": "high",
       "category": "security",
       "source_quote": "const hash = crypto.createHash(\"md5\").update(password).digest(\"hex\");",
-      "issue": "MD5 nhanh và không có salt, mật khẩu dễ bị dò ra nếu lộ database.",
-      "fix": "Dùng bcrypt hoặc argon2 để băm và so sánh mật khẩu (ví dụ bcrypt.compare(password, user.password_hash))."
+      "issue": "MD5 nhanh và không có salt, mật khẩu dễ bị dò hoặc crack nếu lộ database.",
+      "fix": "Dùng bcrypt hoặc argon2, ví dụ await bcrypt.compare(password, user.password_hash)."
     },
     {
       "line": 15,
       "severity": "high",
       "category": "bug",
       "source_quote": "if (user.password_hash == hash) {",
-      "issue": "Khi email không tồn tại, user là undefined nên truy cập password_hash làm code crash.",
+      "issue": "Khi email không tồn tại, user là undefined nên truy cập user.password_hash làm code crash.",
       "fix": "Kiểm tra if (!user) trả 401 trước khi so sánh mật khẩu."
     },
     {
@@ -37,24 +37,32 @@
       "severity": "high",
       "category": "security",
       "source_quote": "if (user.password_hash == hash) {",
-      "issue": "So sánh hash bằng == không chống timing attack, có thể bị dò dần giá trị hash.",
-      "fix": "Dùng bcrypt.compare hoặc crypto.timingSafeEqual để so sánh."
+      "issue": "So sánh chuỗi hash bằng == không có thời gian cố định, có nguy cơ lộ thông tin qua timing attack.",
+      "fix": "Dùng bcrypt.compare hoặc crypto.timingSafeEqual trên hai Buffer cùng độ dài."
     },
     {
       "line": 16,
       "severity": "high",
       "category": "security",
       "source_quote": "const token = jwt.sign({ id: user.id, role: user.role }, JWT_SECRET);",
-      "issue": "Token không có thời hạn nên bị lộ là dùng được mãi mãi.",
-      "fix": "Thêm expiresIn, ví dụ jwt.sign(payload, JWT_SECRET, { expiresIn: \"1h\" })."
+      "issue": "Token không có thời hạn nên bị lộ là dùng mãi mãi, và không chỉ định thuật toán ký.",
+      "fix": "Thêm tùy chọn, ví dụ jwt.sign(payload, JWT_SECRET, { algorithm: \"HS256\", expiresIn: \"1h\" })."
     },
     {
       "line": 8,
       "severity": "medium",
       "category": "style",
       "source_quote": "var email = req.body.email;",
-      "issue": "Dùng var trong khi các biến khác dùng const, phạm vi biến khó đoán.",
+      "issue": "Dùng var trong khi các biến khác dùng const, phạm vi biến không rõ ràng.",
       "fix": "Đổi thành const email = req.body.email;"
+    },
+    {
+      "line": 11,
+      "severity": "medium",
+      "category": "style",
+      "source_quote": "const rows = await db.query(\"SELECT * FROM users WHERE email = '\" + email + \"'\");",
+      "issue": "SELECT * lấy cả các cột không cần dùng, trong đó có dữ liệu nhạy cảm.",
+      "fix": "Chỉ chọn cột cần: SELECT id, role, password_hash FROM users WHERE email = ?"
     }
   ]
 }
