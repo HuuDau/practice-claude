@@ -1,6 +1,7 @@
 ---
 name: css-scss-style-scan
 description: Quét file .css/.scss tìm lỗi Sonar/Stylelint về thứ tự selector (no-descending-specificity), hover trước base, block trùng. Dùng khi cần scan, review hoặc sửa file style.
+allowed-tools: Read, Bash(node .claude/skills/css-scss-style-scan/scripts/scan.js:*), Bash(node .claude/skills/css-scss-style-scan/scripts/fix.js:*), Bash(npx --no-install stylelint:*)
 ---
 
 # Scan CSS/SCSS theo tiêu chí Sonar/Stylelint
@@ -45,25 +46,36 @@ Với SCSS, ghép selector lồng nhau và `&` thành selector đầy đủ trư
 
 Tên class trong bảng là ví dụ. Áp dụng cùng nguyên tắc cho class khác.
 
+## Script
+
+Skill có hai script trong `scripts/`. Việc tính specificity và sửa file luôn giao cho script, vì code cho cùng một kết quả mỗi lần chạy, còn tự nhẩm hoặc tự cắt dán thì dễ sai.
+
+| Script | Làm gì | Ghi file? |
+|---|---|---|
+| `scan.js <file> [--json]` | Tách selector (ghép SCSS lồng nhau, tách theo `@media`), tính specificity, tìm C1–C7, in bảng Markdown. Exit 1 khi có lỗi HIGH | Không |
+| `fix.js <file> [--dry-run]` | Di chuyển nguyên block, gộp block trùng, tạo `.bak`, tối đa 3 vòng, scan lại. Gặp chỗ có thể đổi giao diện thì dừng và báo | Có |
+
+Chạy từ thư mục gốc project:
+
+```bash
+node .claude/skills/css-scss-style-scan/scripts/scan.js "<file>"
+node .claude/skills/css-scss-style-scan/scripts/fix.js "<file>"
+```
+
 ## Quy trình scan
 
-1. Đọc **toàn bộ** file, không chỉ phần diff.
-2. Chạy Stylelint để có kết quả chính xác, nếu project có sẵn. Ưu tiên config của project:
+1. Chạy `scan.js` trên file được chỉ định. Nhiều file thì truyền cùng lúc.
+2. Nếu project có Stylelint thì chạy thêm để đối chiếu, dùng config của project:
    ```bash
    npx --no-install stylelint "<file>"
    ```
-   Không tự cài package vào project khi chưa được đồng ý. Kiểm tra config có bật `no-descending-specificity` và `no-duplicate-selectors` không; nếu không bật thì kết quả sạch của Stylelint chưa chứng minh được gì.
-3. Nếu không chạy được Stylelint, scan thủ công:
-   - Liệt kê selector đầy đủ kèm số dòng.
-   - Nhóm theo phần tử cuối (bỏ pseudo-class).
-   - Tính specificity từng selector, tìm chỗ giảm trong mỗi nhóm.
-   - Tìm selector trùng trong cùng phạm vi.
-4. Kiểm tra C7 bằng mắt, vì hai rule trên không bắt lỗi này.
-5. Đối chiếu lại từng lỗi với file: đúng dòng, đúng selector. Bỏ lỗi không chứng minh được.
+   Không tự cài package khi chưa được đồng ý. Kiểm tra config có bật `no-descending-specificity` và `no-duplicate-selectors` không; nếu không bật thì kết quả sạch của Stylelint chưa chứng minh được gì.
+3. Đọc file bằng `Read` để đối chiếu các lỗi script báo: đúng dòng, đúng selector. Script phân loại C3/C4/C5 theo mẫu tên, nên kiểm lại tiêu chí theo bảng ở trên và sửa nhãn nếu cần.
+4. Script không đọc được thì dừng và báo lỗi của script. Không tự tính specificity thay script.
 
 ## Báo cáo
 
-Mở đầu bằng một câu: số lỗi và cách kiểm tra (Stylelint hay thủ công). Sau đó là bảng:
+Mở đầu bằng một câu: số lỗi và cách kiểm tra (`scan.js`, có hoặc không có Stylelint). Sau đó là bảng, lấy từ output của `scan.js`:
 
 | Mức | Dòng | Tiêu chí | Lỗi | Cách sửa |
 |---|---|---|---|---|
@@ -76,17 +88,21 @@ Mở đầu bằng một câu: số lỗi và cách kiểm tra (Stylelint hay th
 
 ## Quy trình sửa (chỉ khi được yêu cầu)
 
-1. Di chuyển **cả block** `{ … }`, không tách property, không đổi giá trị.
-2. Trước khi di chuyển, xem các block bị nhảy qua:
-   - Đổi chỗ A và B khi specificity A < B không làm đổi kết quả giữa hai block đó.
-   - Block nằm giữa có **cùng specificity và cùng property** với block bị di chuyển, và có thể áp dụng cho cùng phần tử, thì cascade có thể đổi. Dừng ở chỗ đó và báo người dùng, không tự di chuyển.
-3. Khi gộp block trùng: property trùng thì giữ giá trị đang thắng (thường là block đứng sau, trừ khi có `!important`). Kiểm tra các block nằm giữa như bước 2.
-4. Chạy lại Stylelint hoặc scan lại cả file. Còn lỗi thì sửa tiếp, tối đa 3 vòng. Vẫn còn thì dừng và báo lỗi còn lại.
-5. Báo cáo các block đã đổi chỗ và những màn hình nên xem lại bằng mắt (hover, sticky header, hàng theo level).
+Sửa file **chỉ bằng `fix.js`**. Không dùng `Edit` / `Write` hay lệnh shell khác để tự di chuyển block, vì đây là thao tác dễ làm đổi giao diện.
+
+1. Chạy `fix.js --dry-run` trước để xem kế hoạch, rồi chạy `fix.js` để ghi file. Script làm theo các luật cố định:
+   - Chỉ di chuyển **cả block** `{ … }`, không tách property, không đổi giá trị.
+   - Block bị nhảy qua có **cùng specificity, cùng property** (kể cả shorthand) và có thể áp dụng cho cùng phần tử thì dừng ở lỗi đó.
+   - Gộp block trùng: giữ giá trị đang thắng (block sau, trừ khi block trước có `!important`).
+   - Không sửa rule SCSS lồng nhau hoặc nằm ở hai khối `@media` khác nhau.
+   - Tạo file `.bak` trước khi ghi, tối đa 3 vòng, sau đó scan lại.
+2. Mục "Dừng, cần người quyết định" trong output: báo nguyên văn lý do cho người dùng và hỏi cách xử lý. Không tự sửa tay để vượt qua.
+3. Báo cáo các block đã đổi chỗ (lấy từ output), vị trí file `.bak`, và những màn hình nên xem lại bằng mắt (hover, sticky header, hàng theo level).
 
 ## Không làm
 
 - Không thêm `stylelint-disable` để né lỗi, trừ khi người dùng yêu cầu.
 - Không sửa HTML/TS hay file khác ngoài file được chỉ định.
+- Không sửa script trong `scripts/` để làm hết lỗi.
 - Không thêm `!important` hay tăng specificity để hết lỗi.
 - Không nói "đã hết lỗi Sonar" khi chưa chạy Sonar. Chỉ nói đã kiểm tra bằng cách nào.
