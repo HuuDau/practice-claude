@@ -1,7 +1,6 @@
 ---
 name: css-scss-style-scan
-description: Quét file .css/.scss tìm lỗi Sonar/Stylelint về thứ tự selector (no-descending-specificity), hover trước base, block trùng. Dùng khi cần scan, review hoặc sửa file style.   
-- Quét một file .css/.scss cụ thể để tìm và sửa lỗi Sonar/Stylelint no-descending-specificity (selector cụ thể đứng trước selector ít cụ thể, :hover đứng trước base) và no-duplicate-selectors (block trùng). Dùng khi người dùng đưa đường dẫn file style, hoặc dán cảnh báo Sonar dạng "Expected selector A to come before selector B". Không dùng khi chỉ hỏi lý thuyết CSS (specificity là gì, cascade hoạt động ra sao), khi viết CSS mới, đổi màu, layout hay responsive, khi format code, hoặc với lỗi lint không thuộc hai rule trên.
+description: 'Quét một file .css/.scss cụ thể để tìm và sửa lỗi Sonar/Stylelint no-descending-specificity (selector cụ thể đứng trước selector ít cụ thể, :hover đứng trước base) và no-duplicate-selectors (block trùng). Dùng khi người dùng đưa đường dẫn file style, hoặc dán cảnh báo Sonar dạng "Expected selector A to come before selector B". Không dùng khi chỉ hỏi lý thuyết CSS (specificity là gì, cascade hoạt động ra sao), khi viết CSS mới, đổi màu, layout hay responsive, khi format code, hoặc với lỗi lint không thuộc hai rule trên.'
 allowed-tools: Read, Bash(node .claude/skills/css-scss-style-scan/scripts/scan.js:*), Bash(node .claude/skills/css-scss-style-scan/scripts/fix.js:*), Bash(npx --no-install stylelint:*)
 ---
 
@@ -62,6 +61,35 @@ Chạy từ thư mục gốc project:
 node .claude/skills/css-scss-style-scan/scripts/scan.js "<file>"
 node .claude/skills/css-scss-style-scan/scripts/fix.js "<file>"
 ```
+
+## Các bước và điểm quyết định
+
+Làm theo đúng thứ tự. Mỗi bước có điều kiện đi tiếp hoặc dừng. Chi tiết từng bước ở các mục "Quy trình scan" và "Quy trình sửa" bên dưới.
+
+1. **Xác định đầu vào.**
+   - Chưa có đường dẫn file → hỏi người dùng, dừng ở đây.
+   - File không phải `.css` / `.scss` → nói skill này không áp dụng, dừng.
+   - Người dùng có nói "sửa" / "fix" → chế độ Sửa. Không nói → chế độ Scan.
+2. **Scan bằng `scan.js`.**
+   - Script lỗi (exit 2) → báo nguyên văn lỗi, dừng. Không tự tính specificity thay script.
+   - 0 lỗi → báo "không có lỗi" kèm cách đã kiểm, kết thúc.
+   - Có lỗi → sang bước 3.
+3. **Đối chiếu.**
+   - Project có Stylelint và config bật `no-descending-specificity`, `no-duplicate-selectors` → chạy để đối chiếu. Không có hoặc chưa bật → ghi trong báo cáo là chỉ kiểm bằng `scan.js`.
+   - Đọc file bằng `Read`, kiểm từng lỗi đúng dòng, đúng selector. Nhãn C3/C4/C5 sai → sửa nhãn trong báo cáo.
+   - Chế độ Scan → sang bước 6. Chế độ Sửa → sang bước 4.
+4. **Sửa bằng `fix.js`.** Chạy `--dry-run` trước, rồi chạy thật.
+   - Output có mục "Dừng, cần người quyết định" → báo nguyên văn lý do, hỏi người dùng. Không dùng cách khác để vượt qua.
+   - Script lỗi (exit 2) → báo lỗi, dừng, không sửa tay.
+5. **Vòng kiểm tra – sửa, tối đa 3 vòng.** `fix.js` tự lặp: scan → sửa → scan lại, và in "Vòng kiểm tra – sửa" cho từng vòng.
+   - Scan lại còn 0 lỗi → hết vòng, sang bước 6.
+   - Còn lỗi sửa được và chưa đủ 3 vòng → script chạy vòng tiếp.
+   - Hết 3 vòng mà vẫn còn lỗi, hoặc một vòng không sửa được lỗi nào → dừng. Báo các lỗi còn lại cho người dùng.
+   - Trong một yêu cầu, agent chỉ chạy `fix.js` (không tính `--dry-run`) **một lần** cho mỗi file. Không chạy lại để "thử thêm", vì giới hạn 3 vòng là để tránh sửa mãi không dừng.
+   - Sau đó chạy `scan.js` một lần nữa để xác nhận kết quả bằng output thật.
+6. **Báo cáo** theo mục "Báo cáo". Chế độ Sửa thì thêm: log các vòng, các block đã đổi chỗ, file `.bak`, các lỗi dừng lại chờ người quyết định, và màn hình nên xem lại bằng mắt.
+
+Ví dụ log một lần chạy: [`style_scan_demo/run_log/RUN_LOG.md`](../../../style_scan_demo/run_log/RUN_LOG.md).
 
 ## Quy trình scan
 

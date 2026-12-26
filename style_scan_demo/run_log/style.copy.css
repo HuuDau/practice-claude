@@ -1,0 +1,60 @@
+/* Demo file for /css-scss-style-scan: contains deliberate ordering issues */
+
+/* 1. Hover declared before the base rule */
+.btn {
+  padding: 8px 16px;
+  background: #007bff;
+  color: #fff;
+}
+
+.btn:hover {
+  background: #0056b3;
+}
+
+/* 2. Descending specificity: more specific selector comes first */
+a {
+  color: #007bff;
+}
+
+a:hover {
+  text-decoration: none;
+}
+
+.card .title a {
+  color: #333;
+}
+
+.nav a:hover {
+  text-decoration: underline;
+}
+
+/* 3. Duplicate block */
+.header {
+  display: flex;
+  align-items: center;
+}
+
+.footer {
+  padding: 16px;
+}
+
+/* 4. Clean rules (should not be flagged) */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.container > .row {
+  display: flex;
+}
+
+
+
+
+.footer .p-button { color: blue; }
+.toolbar .p-button:hover { color: red; }
+
+tr > td { background: #fff; }
+tr.md-row-level-1 > td { background: #eee; }
+
+.title { font-size: 14px; font-weight: 600; }
