@@ -1,6 +1,7 @@
 ---
 name: css-scss-style-scan
-description: Quét file .css/.scss tìm lỗi Sonar/Stylelint về thứ tự selector (no-descending-specificity), hover trước base, block trùng. Dùng khi cần scan, review hoặc sửa file style.
+description: Quét file .css/.scss tìm lỗi Sonar/Stylelint về thứ tự selector (no-descending-specificity), hover trước base, block trùng. Dùng khi cần scan, review hoặc sửa file style.   
+- Quét một file .css/.scss cụ thể để tìm và sửa lỗi Sonar/Stylelint no-descending-specificity (selector cụ thể đứng trước selector ít cụ thể, :hover đứng trước base) và no-duplicate-selectors (block trùng). Dùng khi người dùng đưa đường dẫn file style, hoặc dán cảnh báo Sonar dạng "Expected selector A to come before selector B". Không dùng khi chỉ hỏi lý thuyết CSS (specificity là gì, cascade hoạt động ra sao), khi viết CSS mới, đổi màu, layout hay responsive, khi format code, hoặc với lỗi lint không thuộc hai rule trên.
 allowed-tools: Read, Bash(node .claude/skills/css-scss-style-scan/scripts/scan.js:*), Bash(node .claude/skills/css-scss-style-scan/scripts/fix.js:*), Bash(npx --no-install stylelint:*)
 ---
 
