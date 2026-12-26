@@ -1,0 +1,10 @@
+$card-shadow: 0 1px 2px rgba(0, 0, 0, 0.2),
+  0 2px 6px rgba(0, 0, 0, 0.1);
+
+.md-table {
+  tr.md-row-level-1 > td { padding-left: 16px; }
+  tr > td { padding: 8px; }
+  .p-button:hover { color: red; }
+}
+
+.md-table .p-button { color: blue; }
