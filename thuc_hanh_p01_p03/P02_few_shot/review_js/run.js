@@ -5,10 +5,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BACKEND, complete, MODEL, UsageLimitError } from "../../../common/llm.js";
+import { BACKEND, EFFORT_LEVELS, MODEL, UsageLimitError } from "../../../common/llm.js";
 import { OutputInvalid, parseAndValidate } from "../../../m1_prompting/schemas.js";
 import { callValidated } from "../../../m1_prompting/validatedCall.js";
-import { render } from "../../lib.js";
+import { callStats, escapeTag, loggedModel, promptHash, render, routeEffort } from "../../lib.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const read = (f) => fs.readFileSync(path.join(HERE, f), "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
@@ -46,6 +46,12 @@ const EXPECTED = JSON.parse(read("inputs/expected.json"));
 const rawSystem = read("system.md");
 const VERSION = rawSystem.match(/version:\s*([\w.@-]+)/)?.[1] ?? "chưa ghi version";
 const SYSTEM = strip(rawSystem);
+const USER = strip(read("user.md"));
+const HASH = promptHash(SYSTEM, USER); // đổi một chữ trong system.md / user.md là đổi hash
+const OUT = path.join(HERE, "outputs");
+const ei = process.argv.indexOf("--effort");
+const EFFORT = routeEffort("review_js", ei > 0 ? process.argv[ei + 1] : null);
+if (EFFORT && !EFFORT_LEVELS.includes(EFFORT)) { console.error(`--effort phải là một trong: ${EFFORT_LEVELS.join(", ")}`); process.exit(1); }
 const EXAMPLES = SYSTEM.match(/<examples>[\s\S]*<\/examples>/)?.[0] ?? ""; // ví dụ few-shot nằm ngay trong system.md
 
 function checkExamples() {
@@ -88,14 +94,18 @@ function grade(source, findings, expected) {
 
 async function review(withExamples) {
   const system = render(withExamples ? SYSTEM : SYSTEM.replace(EXAMPLES, ""), { OUTPUT_SCHEMA: JSON.stringify(REVIEW, null, 2) });
-  const model = (s, m, schema) => complete(s, m, { maxTokens: 4096, schema });
+  // Mỗi lời gọi (kể cả retry) ghi vào outputs/calls.jsonl.
+  const model = loggedModel({ logFile: path.join(OUT, "calls.jsonl"), template: withExamples ? "review_js/few_shot" : "review_js/zero_shot",
+    version: VERSION, hash: HASH, effort: EFFORT, maxTokens: 4096, input: null });
   const files = [];
   for (const [name, expected] of Object.entries(EXPECTED)) {
-    const source = read(`inputs/${name}`).trimEnd();
+    // Escape </code> nằm trong file, để file không tự đóng thẻ <code> rồi chèn chỉ thị ra ngoài.
+    const source = escapeTag(read(`inputs/${name}`).trimEnd(), "code");
+    model.ctx.input = name;
     const numbered = source.split("\n").map((l, i) => `${String(i + 1).padStart(3)}| ${l}`).join("\n");
     let findings = [], error = null;
     try {
-      ({ findings } = await callValidated(model, system, render(strip(read("user.md")), { FILE_NAME: name, CODE: numbered }), REVIEW));
+      ({ findings } = await callValidated(model, system, render(USER, { FILE_NAME: name, CODE: numbered }), REVIEW));
     } catch (e) {
       if (!(e instanceof OutputInvalid)) throw e;
       error = e.message;
@@ -118,8 +128,10 @@ async function review(withExamples) {
 }
 
 function report(r) {
+  const c = callStats(path.join(OUT, "calls.jsonl"));
   const cell = (s) => squash(String(s)).replace(/\|/g, "\\|");
-  const out = ["# Kết quả review JS", "", `- Prompt: ${VERSION}, ${MODEL} (${BACKEND}), ${new Date().toISOString()}`,
+  const out = ["# Kết quả review JS", "", `- Prompt: ${VERSION} (hash ${HASH}), ${MODEL} (${BACKEND}), effort ${EFFORT ?? "mặc định"}, ${new Date().toISOString()}`,
+    `- Lời gọi model: ${c.calls} (${c.invalid} sai schema), tổng ${Math.round(c.ms / 1000)} giây, chi phí ${c.cost_usd ? `$${c.cost_usd}` : "không đo được"}. Chi tiết: calls.jsonl`,
     `- Tìm được ${r.found}/${r.total} bug đã cài sẵn, đúng mức ${r.right}/${r.total}, ${r.extra} mục ngoài đáp án`, ""];
   for (const sev of ["high", "medium"]) {
     const rows = r.files.flatMap((f) => f.findings.filter((x) => x.severity === sev).map((x) => ({ file: f.name, ...x })));
@@ -136,12 +148,12 @@ try {
   console.log(bad.length ? `❌ Ví dụ trong system.md\n   ${bad.join("\n   ")}` : "✅ system.md: ví dụ đúng schema, trích dẫn có thật");
   if (bad.length) process.exitCode = 1;
   else if (!process.argv.includes("--check")) {
-    console.log(`backend=${BACKEND} model=${MODEL} prompt=${VERSION}\n`);
+    console.log(`backend=${BACKEND} model=${MODEL} prompt=${VERSION} hash=${HASH} effort=${EFFORT ?? "mặc định"}\n`);
     let zero;
     if (process.argv.includes("--so-sanh")) { console.log("--- KHÔNG có ví dụ (zero-shot)"); zero = await review(false); console.log("--- CÓ ví dụ (few-shot)"); }
     const few = await review(true);
     if (zero) console.log(`SO SÁNH  zero-shot ${zero.right}/${zero.total}  →  few-shot ${few.right}/${few.total}  (đúng bug và đúng mức)`);
-    const dir = path.join(HERE, "outputs");
+    const dir = OUT;
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "BAO_CAO.md"), report(few));
     for (const f of few.files) {
@@ -149,7 +161,7 @@ try {
       // Output sai schema không được lưu như output đạt.
       if (f.error) fs.rmSync(file, { force: true }); else fs.writeFileSync(file, JSON.stringify({ findings: f.findings }, null, 2) + "\n");
     }
-    if (zero) fs.writeFileSync(path.join(dir, "so_sanh.json"), JSON.stringify({ prompt: VERSION, model: MODEL, zero_shot: zero, few_shot: few }, null, 2));
+    if (zero) fs.writeFileSync(path.join(dir, "so_sanh.json"), JSON.stringify({ prompt: VERSION, prompt_hash: HASH, model: MODEL, effort: EFFORT ?? "mặc định", calls: callStats(path.join(dir, "calls.jsonl")), zero_shot: zero, few_shot: few }, null, 2));
     console.log("Danh sách bug theo HIGH / MEDIUM: P02_few_shot/review_js/outputs/BAO_CAO.md");
     process.exitCode = few.right === few.total ? 0 : 1;
   }

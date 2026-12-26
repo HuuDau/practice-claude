@@ -1,0 +1,41 @@
+{
+  "status": "ok",
+  "story_id": "US-202",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Người dùng đã đăng nhập có vai trò Auditor và đang ở màn hình audit log",
+      "when": "Trang được hiển thị",
+      "then": "Nút Export hiển thị cho người dùng",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-2",
+      "given": "Người dùng đã đăng nhập không có vai trò Auditor (ví dụ quản trị viên không phải Auditor)",
+      "when": "Trang audit log được hiển thị",
+      "then": "Nút Export không hiển thị",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-3",
+      "given": "Người dùng Auditor xuất audit log ra CSV vào một ngày cụ thể",
+      "when": "File CSV được tạo",
+      "then": "Tên file chứa ngày xuất",
+      "source_quote": "tên file phải chứa ngày xuất"
+    },
+    {
+      "id": "AC-4",
+      "given": "Audit log có nhiều hơn 10.000 dòng thỏa điều kiện xuất",
+      "when": "Người dùng Auditor thực hiện một lần xuất",
+      "then": "File CSV chứa tối đa 10.000 dòng",
+      "source_quote": "mỗi lần xuất tối đa 10.000 dòng"
+    }
+  ],
+  "unknowns": [
+    "Định dạng ngày trong tên file là gì (ví dụ YYYYMMDD, YYYY-MM-DD) và dùng múi giờ nào?",
+    "Khi dữ liệu vượt 10.000 dòng thì hệ thống cắt bớt im lặng, báo lỗi, hay cho xuất nhiều lần theo phân trang? Dòng nào được giữ (mới nhất hay cũ nhất)?",
+    "10.000 dòng có tính cả dòng tiêu đề (header) không?",
+    "Quản trị viên không có vai trò Auditor có bị chặn ở phía server (API trả 403) hay chỉ ẩn nút trên giao diện?",
+    "Có áp dụng bộ lọc (khoảng thời gian, loại sự kiện) khi xuất không, hay xuất toàn bộ audit log?"
+  ]
+}

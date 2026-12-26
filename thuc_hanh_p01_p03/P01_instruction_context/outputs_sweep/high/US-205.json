@@ -1,0 +1,27 @@
+{
+  "status": "ok",
+  "story_id": "US-205",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Một mặt hàng có mức tối thiểu và chưa có email cảnh báo nào được gửi cho mặt hàng này trong ngày",
+      "when": "Tồn kho của mặt hàng trở nên thấp hơn mức tối thiểu",
+      "then": "Hệ thống gửi một email cảnh báo cho thủ kho phụ trách mặt hàng đó",
+      "source_quote": "Khi tồn kho của một mặt hàng thấp hơn mức tối thiểu, hệ thống gửi email cho thủ kho phụ trách."
+    },
+    {
+      "id": "AC-2",
+      "given": "Hệ thống đã gửi một email cảnh báo cho một mặt hàng trong ngày hôm nay và tồn kho mặt hàng đó vẫn thấp hơn mức tối thiểu",
+      "when": "Hệ thống phát hiện lại tình trạng tồn kho thấp của mặt hàng đó trong cùng ngày",
+      "then": "Hệ thống không gửi thêm email cảnh báo nào cho mặt hàng đó trong ngày hôm nay",
+      "source_quote": "Mỗi mặt hàng chỉ gửi tối đa một email mỗi ngày."
+    }
+  ],
+  "unknowns": [
+    "Mức tối thiểu được lưu ở đâu và tính theo đơn vị nào: theo mặt hàng, hay theo từng mặt hàng ở từng kho trong 3 kho? Hiện đã có dữ liệu này chưa hay cần thêm trường mới?",
+    "Thủ kho phụ trách được xác định thế nào: theo kho, theo mặt hàng, hay có bảng phân công? Nếu một kho có nhiều thủ kho hoặc chưa có ai phụ trách thì gửi cho ai?",
+    "Hệ thống kiểm tra tồn kho theo thời điểm nào: ngay khi tồn kho thay đổi hay theo job định kỳ? Nếu theo job thì chạy mấy giờ?",
+    "\"Mỗi ngày\" tính theo ngày lịch hay theo 24 giờ, và theo múi giờ nào? Hôm sau nếu tồn kho vẫn thấp thì có gửi lại không?",
+    "Nội dung và tiêu đề email gồm những thông tin gì (tên mặt hàng, kho, tồn hiện tại, mức tối thiểu)? Nếu gửi email lỗi thì có thử lại không và thử bao nhiêu lần?"
+  ]
+}

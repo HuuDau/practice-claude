@@ -1,0 +1,48 @@
+{
+  "status": "ok",
+  "story_id": "US-202",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Người dùng đã đăng nhập có vai trò Auditor",
+      "when": "Mở trang audit log",
+      "then": "Nút Export hiển thị",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-2",
+      "given": "Người dùng đã đăng nhập không có vai trò Auditor",
+      "when": "Mở trang audit log",
+      "then": "Nút Export không hiển thị",
+      "source_quote": "Chỉ người dùng có vai trò Auditor thấy nút Export"
+    },
+    {
+      "id": "AC-3",
+      "given": "Người dùng Auditor nhấn Export audit log",
+      "when": "Hệ thống tạo file CSV",
+      "then": "Tên file chứa ngày xuất",
+      "source_quote": "tên file phải chứa ngày xuất"
+    },
+    {
+      "id": "AC-4",
+      "given": "Audit log có nhiều hơn 10.000 dòng",
+      "when": "Người dùng Auditor xuất CSV",
+      "then": "File CSV chứa tối đa 10.000 dòng",
+      "source_quote": "mỗi lần xuất tối đa 10.000 dòng"
+    },
+    {
+      "id": "AC-5",
+      "given": "Audit log có không quá 10.000 dòng",
+      "when": "Người dùng Auditor xuất CSV",
+      "then": "File CSV chứa toàn bộ dòng audit log",
+      "source_quote": "mỗi lần xuất tối đa 10.000 dòng"
+    }
+  ],
+  "unknowns": [
+    "Story nói 'quản trị viên' nhưng chỉ Auditor thấy nút Export: quản trị viên không có vai trò Auditor có được xuất không?",
+    "Định dạng ngày trong tên file (ví dụ YYYYMMDD hay DD-MM-YYYY) và có kèm giờ không?",
+    "Khi log vượt 10.000 dòng, hệ thống cắt bớt im lặng, báo cho người dùng hay cho xuất theo nhiều lần? Lấy 10.000 dòng mới nhất hay cũ nhất?",
+    "Có xuất theo bộ lọc/khoảng thời gian đang chọn hay toàn bộ audit log?",
+    "Người không có vai trò Auditor gọi trực tiếp API export có bị chặn ở phía server không?"
+  ]
+}

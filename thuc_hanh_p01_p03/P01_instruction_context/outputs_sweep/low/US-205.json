@@ -1,0 +1,27 @@
+{
+  "status": "ok",
+  "story_id": "US-205",
+  "criteria": [
+    {
+      "id": "AC-1",
+      "given": "Một mặt hàng có tồn kho thấp hơn mức tối thiểu và hôm nay chưa gửi email cảnh báo cho mặt hàng này",
+      "when": "Hệ thống phát hiện tồn kho của mặt hàng thấp hơn mức tối thiểu",
+      "then": "Hệ thống gửi email cảnh báo đến thủ kho phụ trách mặt hàng đó",
+      "source_quote": "Khi tồn kho của một mặt hàng thấp hơn mức tối thiểu, hệ thống gửi email cho thủ kho phụ trách."
+    },
+    {
+      "id": "AC-2",
+      "given": "Một mặt hàng có tồn kho thấp hơn mức tối thiểu và đã gửi email cảnh báo cho mặt hàng này trong ngày hôm nay",
+      "when": "Hệ thống phát hiện lại tồn kho của mặt hàng vẫn thấp hơn mức tối thiểu trong cùng ngày",
+      "then": "Hệ thống không gửi thêm email cảnh báo cho mặt hàng đó",
+      "source_quote": "Mỗi mặt hàng chỉ gửi tối đa một email mỗi ngày."
+    }
+  ],
+  "unknowns": [
+    "Mức tối thiểu được cấu hình ở cấp nào (theo mặt hàng, theo kho) và ai là người thiết lập?",
+    "Thấp hơn mức tối thiểu có nghĩa là nhỏ hơn hẳn (<) hay bằng mức tối thiểu cũng tính (<=)?",
+    "Thủ kho phụ trách một mặt hàng được xác định thế nào, và nếu có nhiều thủ kho hoặc chưa có ai phụ trách thì xử lý ra sao?",
+    "Ngày được tính theo múi giờ nào và mốc đặt lại lúc nào (0h hay 24 giờ gần nhất)?",
+    "Tồn kho được kiểm tra khi có giao dịch kho hay theo lịch định kỳ?"
+  ]
+}
