@@ -146,12 +146,13 @@ function main(argv) {
   const crlf = original.includes("\r\n");
   let text = original.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
 
-  const done = [], refused = new Map();
+  const done = [], refused = new Map(), rounds = [];
   const sig = (i) => `${i.type}|${i.selector}|${i.before?.selector ?? ""}`;
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const startCount = analyze(text, file).issues.filter((i) => i.severity === "HIGH" && !refused.has(sig(i))).length;
-    if (!startCount) break;
+    if (!startCount) { rounds.push(`Vòng ${round}: scan còn 0 lỗi sửa được → dừng`); break; }
     let changed = false;
+    const doneBefore = done.length, refusedBefore = refused.size;
     for (let step = 0; step < startCount; step++) {
       const a = analyze(text, file);
       const it = a.issues.find((i) => i.severity === "HIGH" && !refused.has(sig(i)));
@@ -160,12 +161,20 @@ function main(argv) {
       if (!res.ok) { refused.set(sig(it), { line: it.line, criterion: it.criterion, selector: it.selector, reason: res.reason }); continue; }
       text = res.text; done.push(res.msg); changed = true;
     }
+    const leftNow = analyze(text, file).issues.filter((i) => i.severity === "HIGH").length;
+    const fixable = leftNow - refused.size;
+    const why = !changed ? "không sửa được lỗi nào nữa → dừng"
+      : fixable > 0 && round === MAX_ROUNDS ? `hết ${MAX_ROUNDS} vòng → dừng, báo lỗi còn lại`
+      : fixable > 0 ? "còn lỗi → vòng tiếp" : "hết lỗi sửa được → vòng sau scan xác nhận";
+    rounds.push(`Vòng ${round}: đầu vòng ${startCount} lỗi HIGH, sửa ${done.length - doneBefore}, dừng ở ${refused.size - refusedBefore}, scan lại còn ${leftNow} → ${why}`);
     if (!changed) break;
   }
 
   const final = analyze(text, file);
   const left = final.issues.filter((i) => i.severity === "HIGH");
   console.log(`**${file}**${dry ? " (dry-run, chưa ghi file)" : ""}`);
+  console.log(`\nVòng kiểm tra – sửa (tối đa ${MAX_ROUNDS}):`);
+  console.log(rounds.map((r) => `- ${r}`).join("\n"));
   console.log(`\nĐã sửa (${done.length}):`);
   console.log(done.length ? done.map((d) => `- ${d}`).join("\n") : "- không có");
   if (refused.size) {
