@@ -5,15 +5,15 @@
       "severity": "high",
       "category": "bug",
       "source_quote": "for (let i = 0; i <= items.length; i++) {",
-      "issue": "Điều kiện i <= items.length làm vòng lặp chạy dư một lần, items[i] là undefined nên code crash ở dòng 4.",
-      "fix": "Đổi thành i < items.length hoặc dùng for (const item of items)."
+      "issue": "Điều kiện <= làm vòng lặp chạy thêm một lần với items[items.length] là undefined, nên items[i].price gây TypeError và hàm crash.",
+      "fix": "Đổi thành i < items.length, hoặc dùng for (const item of items) total += item.price * item.quantity;"
     },
     {
       "line": 7,
       "severity": "high",
       "category": "bug",
       "source_quote": "if (coupon = \"VIP\") {",
-      "issue": "Dùng phép gán = thay vì so sánh, nên điều kiện luôn đúng và mọi đơn hàng đều được giảm 15%.",
+      "issue": "Dùng = (gán) thay vì so sánh, nên điều kiện luôn đúng và mọi đơn hàng đều được giảm 15% dù không có coupon VIP.",
       "fix": "Đổi thành if (coupon === \"VIP\") {"
     },
     {
@@ -21,24 +21,16 @@
       "severity": "medium",
       "category": "style",
       "source_quote": "export function f(a, x) {",
-      "issue": "Tên hàm và tham số f, a, x không nói lên ý nghĩa, khó đọc và khó bảo trì.",
-      "fix": "Đổi thành removeItemById(items, id) và cập nhật các chỗ gọi."
-    },
-    {
-      "line": 8,
-      "severity": "medium",
-      "category": "style",
-      "source_quote": "total = total * 0.85;",
-      "issue": "Số 0.85 không có tên nên không rõ là mức giảm giá nào.",
-      "fix": "Đặt hằng VIP_DISCOUNT_RATE = 0.85 và dùng total * VIP_DISCOUNT_RATE."
+      "issue": "Tên hàm và tham số (f, a, x, b) không nói lên ý nghĩa, khó đọc và khó bảo trì.",
+      "fix": "Đổi thành removeItemById(items, id) và sửa lambda thành (item) => item.id !== id."
     },
     {
       "line": 11,
       "severity": "medium",
       "category": "style",
       "source_quote": "return total + total * 0.08;",
-      "issue": "Số 0.08 không có tên nên không rõ là thuế suất.",
-      "fix": "Đặt hằng TAX_RATE = 0.08 và viết return total * (1 + TAX_RATE);"
+      "issue": "Các số 0.08 (thuế), 0.85 (giảm giá ở dòng 8) và chuỗi \"VIP\" không có tên, khó hiểu và khó đổi.",
+      "fix": "Đặt hằng như TAX_RATE = 0.08, VIP_DISCOUNT = 0.15, VIP_COUPON = \"VIP\" rồi dùng lại, ví dụ return total * (1 + TAX_RATE);"
     }
   ]
 }
