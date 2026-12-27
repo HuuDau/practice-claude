@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Người phụ trách | daunh |
-| Phiên bản hiện tại | 1.1.0 |
+| Phiên bản hiện tại | 1.2.0 |
 | Ngừng dùng sau | 2027-02-28. Trước ngày này owner chạy lại eval (mục "Đánh giá" bên dưới), rồi gia hạn bằng một PR mới hoặc xoá skill |
 
 Quy trình thay đổi: mọi thay đổi skill (SKILL.md, scripts, quyền) đi qua PR vào `main`, kèm dòng changelog và kết quả hai eval. Người khác review, owner không tự merge.
@@ -12,6 +12,17 @@ Quy trình thay đổi: mọi thay đổi skill (SKILL.md, scripts, quyền) đi
 - **major**: đổi quyền (`allowed-tools`) hoặc cách sửa file
 - **minor**: đổi description, quy trình, thêm tiêu chí
 - **patch**: sửa lỗi script, không đổi hành vi đã ghi trong SKILL.md
+
+## 1.2.0 · 2026-12-27
+
+- **Nạp 3 tầng** (S02): bảng tiêu chí C1–C7 chi tiết và cách tính specificity chuyển sang `references/criteria.md` (tầng 3). SKILL.md chỉ giữ bảng tóm tắt, dài 134 dòng (khuyến nghị dưới 500). Output của `scan.js` có C3/C4/C5 thì bắt buộc đọc `references/criteria.md` để kiểm nhãn.
+- **Quy trình:** bước 2 ghi rõ không chạy được `scan.js` thì dừng và báo, không tự tính specificity. Mục "Không làm" thêm luật: chế độ Scan không ghi file bằng bất kỳ công cụ nào.
+- **Quyền:** không đổi so với 1.1.0. Đã thử thêm quyền `PowerShell(...)` cho 3 lệnh rồi bỏ, vì trace cho thấy agent chạy script bằng Bash bình thường.
+- **Eval:** thêm `evals/run_loading_trace.js` (2 phiên `claude -p`, ghi trace 3 tầng) và fixture `wrapper.css` (có lỗi C3).
+  - Trace lần 1 (`LOADING_TRACE_lan1.md`) thất bại do lỗi của môi trường thử: ở chế độ `-p`, lời gọi `Skill` bị từ chối quyền nên thân SKILL.md không được nạp, và agent tự nhẩm rồi tìm cách ghi file. Script trace giờ cho phép trước `Skill(css-scss-style-scan)` và ghi lại mọi lần bị từ chối quyền.
+  - Trace trên bản cuối (`LOADING_TRACE.md`): đạt 6/6. Câu không liên quan chỉ dùng tầng 1. Câu scan gọi skill (tầng 2, không bị từ chối quyền), chạy `scan.js` bằng Bash, đọc `references/criteria.md` khi có C3, không đọc code script.
+  - Eval chức năng: 7/7.
+  - Eval kích hoạt (sonnet, 24 câu, chỉ chạy bản mới vì description không đổi): precision 100%, recall 100% (`evals/RESULTS.md`). Kết quả so với baseline của 1.1.0 giữ ở `evals/RESULTS_v1.1.0.md`.
 
 ## 1.1.0 · 2026-12-26
 
