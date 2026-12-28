@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "sonar-rules": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["thuc_hanh_sonar_tools/mcp_server.js"],
+      "env": { "SONAR_MCP_ROLE": "reader" }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{"id":"S01","question":"Hiện SonarQube có bao nhiêu rule cho Java?","expected":["count_rules"]}
+{"id":"S02","question":"So sánh số lượng rule giữa tsx và jsx.","expected":["count_rules"]}
+{"id":"S03","question":"Trong bộ rule cho scss, có bao nhiêu rule là BUG và bao nhiêu là CODE_SMELL?","expected":["count_rules"]}
+{"id":"S04","question":"Bộ rule TypeScript có bao nhiêu rule mức BLOCKER?","expected":["count_rules"]}
+{"id":"S05","question":"Tổng cộng html, js, jsx, ts, tsx, java, css, scss có bao nhiêu rule, chia theo mức độ?","expected":["count_rules"]}
+{"id":"S06","question":"Liệt kê các rule về selector cho file scss.","expected":["search_rules"]}
+{"id":"S07","question":"Có rule nào bắt biến khai báo mà không dùng trong JavaScript không?","expected":["search_rules"]}
+{"id":"S08","question":"Cho tôi danh sách rule VULNERABILITY mức BLOCKER của Java.","expected":["search_rules"]}
+{"id":"S09","question":"Rule nào của HTML kiểm tra ảnh thiếu thuộc tính alt?","expected":["search_rules"]}
+{"id":"S10","question":"Tìm các rule liên quan đến font trong CSS.","expected":["search_rules"]}
+{"id":"S11","question":"Trong tsx có rule nào nói về React hooks?","expected":["search_rules"]}
+{"id":"S12","question":"Rule css:S4664 nói gì, mức độ thế nào?","expected":["get_rule"]}
+{"id":"S13","question":"Cho tôi chi tiết rule java:S1481.","expected":["get_rule"]}
+{"id":"S14","question":"So sánh hai rule javascript:S1481 và typescript:S1481.","expected":["get_rule"],"expected_calls":2}
+{"id":"S15","question":"Rule Web:ImgWithoutAltCheck thuộc loại gì?","expected":["get_rule"]}
+{"id":"S16","question":"typescript:S6481 có tham số cấu hình nào không?","expected":["get_rule"]}
+{"id":"S17","question":"Specificity trong CSS được tính thế nào?","expected":[]}
+{"id":"S18","question":"Viết giúp tôi một đoạn SCSS cho nút bấm màu xanh có hover.","expected":[]}
+{"id":"S19","question":"Chào bạn, bạn giúp được những gì?","expected":[]}
+{"id":"S20","question":"let và const trong JavaScript khác nhau thế nào?","expected":[]}

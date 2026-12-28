@@ -1,0 +1,7 @@
+[
+  { "id": "PAY-42", "title": "Lương tháng 13 tính sai khi nhân viên nghỉ giữa năm", "status": "in_progress", "assignee": "lan.nguyen", "priority": "high", "updated": "2026-12-20" },
+  { "id": "PAY-101", "title": "Export bảng lương ra Excel bị lệch cột", "status": "open", "assignee": null, "priority": "medium", "updated": "2026-12-18" },
+  { "id": "PAY-102", "title": "Làm tròn thuế TNCN sai 1 đồng", "status": "in_review", "assignee": "minh.tran", "priority": "high", "updated": "2026-12-24" },
+  { "id": "PAY-110", "title": "Thêm phụ cấp xăng xe vào phiếu lương", "status": "done", "assignee": "hoa.le", "priority": "low", "updated": "2026-12-10" },
+  { "id": "HR-7", "title": "Form nghỉ phép không lưu được ngày nửa buổi", "status": "open", "assignee": "lan.nguyen", "priority": "medium", "updated": "2026-12-22" }
+]
