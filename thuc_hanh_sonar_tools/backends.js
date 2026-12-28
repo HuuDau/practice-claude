@@ -43,12 +43,19 @@ export function buildApiRequest({ model, system, messages, tools, tool_choice = 
 }
 
 /** Backend API thật. client: Anthropic SDK client (inject được để test). */
-export function apiCreateMessage({ client, model, effort, log = () => {} }) {
+export function apiCreateMessage({ client, model, effort, log = () => {}, onRequest = () => {} }) {
   return async ({ system, messages, tools, tool_choice }) => {
     const req = buildApiRequest({ model, system, messages, tools, tool_choice, effort });
+    onRequest(req);
     const t0 = Date.now();
     const resp = await client.messages.create(req);
-    log({ kind: "model_call", backend: "api", model, tool_choice: tool_choice.type, stop_reason: resp.stop_reason, usage: resp.usage, ms: Date.now() - t0 });
+    log({
+      kind: "model_call", backend: "api", model: resp.model ?? model, request_id: resp._request_id ?? null,
+      tool_choice: tool_choice.type, strict_tools: `${req.tools.filter((t) => t.strict).length}/${req.tools.length}`,
+      effort: req.output_config.effort, stop_reason: resp.stop_reason,
+      tool_uses: (resp.content ?? []).filter((b) => b.type === "tool_use").map((b) => b.name),
+      usage: resp.usage, ms: Date.now() - t0,
+    });
     return resp; // content được đưa lại nguyên vẹn (kể cả thinking block) ở lượt sau
   };
 }
@@ -84,11 +91,13 @@ function cliSystem(system, tools, tool_choice) {
   const list = tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema }));
   return `${system}
 
-<tools>
+<tool_catalog>
 ${JSON.stringify(list, null, 2)}
-</tools>
+</tool_catalog>
 
 <protocol>
+Bạn KHÔNG có cơ chế gọi tool trực tiếp trong phiên này; gọi trực tiếp sẽ báo "No such tool available".
+Cách gọi tool duy nhất là ghi lời gọi vào trường tool_calls của JSON trả về; host sẽ chạy và gửi kết quả ở lượt sau.
 Mỗi lượt trả về đúng một object JSON theo schema đã cho.
 - Gọi tool: đưa vào tool_calls; nhiều tool độc lập với nhau thì đưa hết vào cùng một lượt (chạy song song). text có thể rỗng.
 - Trả lời cuối cho người dùng: tool_calls = [] và viết câu trả lời trong text.

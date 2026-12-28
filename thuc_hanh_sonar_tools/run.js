@@ -7,6 +7,7 @@
 //   node thuc_hanh_sonar_tools/run.js ask "câu hỏi"      agent trả lời một câu (gọi model)
 //   node thuc_hanh_sonar_tools/run.js eval [--limit N]   độ chính xác chọn tool trên bộ có nhãn (gọi model, 1 lượt/câu)
 //   node thuc_hanh_sonar_tools/run.js mcp-claude "câu"   Claude Code làm host, gọi MCP server này (gọi model, 1 phiên)
+//   node thuc_hanh_sonar_tools/run.js pe11-probe         (cần API key) gửi forced tool_choice để thấy 400, rồi auto + strict
 // Tuỳ chọn: --effort low|medium|high|xhigh|max
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -38,8 +39,11 @@ const SYSTEM = raw.replace(/<!--[\s\S]*?-->/g, "").trim();
 
 async function makeModel() {
   const log = (e) => append("model_calls.jsonl", { run: RUN, cmd, version: VERSION, model: MODEL, ...e });
+  let dumped = false;
+  // Lưu body request đầu tiên (không có key: key nằm trong header của SDK) làm bằng chứng strict/tool_choice.
+  const onRequest = (req) => { if (!dumped) { dumped = true; fs.writeFileSync(path.join(OUT, "API_REQUEST.json"), JSON.stringify({ run: RUN, cmd, ...req }, null, 2)); } };
   return BACKEND === "api"
-    ? apiCreateMessage({ client: await client(), model: MODEL, effort: effort ?? "medium", log })
+    ? apiCreateMessage({ client: await client(), model: MODEL, effort: effort ?? "medium", log, onRequest })
     : cliCreateMessage({ complete, effort, log });
 }
 
@@ -204,7 +208,7 @@ async function cmdEval() {
     const got = [...new Set(uses.map((u) => u.name))].sort();
     const exp = [...c.expected].sort();
     const correct = JSON.stringify(got) === JSON.stringify(exp) && (!c.expected_calls || uses.length === c.expected_calls);
-    const row = { id: c.id, question: c.question, expected: exp, expected_calls: c.expected_calls ?? null, got, calls: uses.length, inputs: uses.map((u) => u.input), stop_reason: resp.stop_reason, correct };
+    const row = { id: c.id, question: c.question, expected: exp, expected_calls: c.expected_calls ?? null, got, calls: uses.length, inputs: uses.map((u) => u.input), stop_reason: resp.stop_reason, text: (resp.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join(" ").slice(0, 300), correct };
     rows.push(row);
     append("tool_selection_results.jsonl", { run: RUN, version: VERSION, model: MODEL, ...row });
     console.log(`${correct ? "✓" : "✗"} ${c.id} expected=[${exp}] got=[${got}] calls=${uses.length}`);
@@ -264,10 +268,51 @@ async function cmdMcpClaude(question) {
   console.log(lines.join("\n"));
 }
 
+// ---------------------------------------------------------------- pe11-probe (cần API key)
+
+// Gửi thẳng tới Messages API, bỏ qua assertToolChoice, để thấy model thật từ chối forced tool choice;
+// rồi gửi cùng câu hỏi với tool_choice auto + strict (đường mà agent luôn dùng).
+async function cmdPe11Probe() {
+  if (BACKEND !== "api") { console.error("pe11-probe cần backend API (đặt ANTHROPIC_API_KEY)."); process.exit(1); }
+  const { buildApiRequest } = await import("./backends.js");
+  const api = await client();
+  const tools = toolsForRoute("qa");
+  const messages = [{ role: "user", content: "Rule java:S1481 là gì?" }];
+  const base = buildApiRequest({ model: MODEL, system: SYSTEM, messages, tools, effort: effort ?? "low", maxTokens: 4000 });
+  const rows = [];
+  for (const [label, tool_choice] of [
+    ["forced any", { type: "any" }],
+    ["forced tool get_rule", { type: "tool", name: "get_rule" }],
+    ["auto + strict", { type: "auto" }],
+  ]) {
+    const req = { ...base, tool_choice };
+    try {
+      const r = await api.messages.create(req);
+      const calls = r.content.filter((b) => b.type === "tool_use").map((b) => `${b.name}(${JSON.stringify(b.input)})`);
+      rows.push({ label, tool_choice, http: 200, request_id: r._request_id ?? null, result: `stop_reason=${r.stop_reason}; tool_use: ${calls.join(", ") || "không"}`, usage: r.usage });
+    } catch (e) {
+      rows.push({ label, tool_choice, http: e.status ?? "?", request_id: e.requestID ?? e.request_id ?? null, result: `${e.error?.error?.type ?? e.name}: ${e.error?.error?.message ?? e.message}` });
+    }
+    append("model_calls.jsonl", { run: RUN, cmd, model: MODEL, kind: "pe11_probe", strict_tools: `${req.tools.filter((t) => t.strict).length}/${req.tools.length}`, ...rows.at(-1) });
+    console.log(rows.at(-1));
+  }
+  let guard = "";
+  try { buildApiRequest({ model: MODEL, system: SYSTEM, messages, tools, tool_choice: { type: "any" } }); guard = "không chặn"; } catch (e) { guard = e.message; }
+  const md = ["# PE11: tool_choice với model từ chối forced tool choice", "",
+    `Chạy lúc ${RUN}. Backend API thật, model \`${MODEL}\`, effort ${base.output_config.effort}. Mọi tool gửi đi có \`strict: true\` (${base.tools.filter((t) => t.strict).length}/${base.tools.length}).`, "",
+    "| Thử | tool_choice | HTTP | request_id | Kết quả |", "|---|---|---|---|---|",
+    ...rows.map((r) => `| ${r.label} | \`${JSON.stringify(r.tool_choice)}\` | ${r.http} | \`${r.request_id ?? ""}\` | ${short(r.result, 300)} |`), "",
+    `Agent không bao giờ gửi forced tool choice: \`assertToolChoice\` chặn trước khi gửi → "${short(guard, 200)}".`, "",
+    "Agent dùng `tool_choice: auto` ở mọi lượt, `none` ở lượt cuối (xem outputs/model_calls.jsonl, cột tool_choice và strict_tools). Body request mẫu: outputs/API_REQUEST.json.", ""].join("\n");
+  fs.writeFileSync(path.join(OUT, "PE11_PROBE.md"), md);
+  console.log("\n" + md);
+}
+
 // ----------------------------------------------------------------
 
 try {
-  if (cmd === "sync") await cmdSync();
+  if (cmd === "pe11-probe") await cmdPe11Probe();
+  else if (cmd === "sync") await cmdSync();
   else if (cmd === "denied") await cmdDenied();
   else if (cmd === "mcp-demo") await cmdMcpDemo();
   else if (cmd === "demo") await cmdAgent(DEMO);

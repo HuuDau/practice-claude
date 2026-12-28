@@ -22,3 +22,9 @@
 {"ts":"2026-12-28T14:30:25.769Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/show","params":{"key":"javascript:S1481"},"status":200,"ms":635}
 {"ts":"2026-12-28T14:30:25.802Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/show","params":{"key":"typescript:S1481"},"status":404,"ms":666}
 {"ts":"2026-12-28T14:30:49.255Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/show","params":{"key":"javascript:S1481"},"status":200,"ms":673}
+{"ts":"2026-12-28T17:11:19.618Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"web,js,ts,java,css","ps":1,"facets":"languages"},"status":200,"ms":1265}
+{"ts":"2026-12-28T17:11:25.174Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/show","params":{"key":"javascript:S1481"},"status":200,"ms":1279}
+{"ts":"2026-12-28T17:11:25.732Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/show","params":{"key":"typescript:S1481"},"status":404,"ms":1836}
+{"ts":"2026-12-28T17:11:27.855Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"ts","q":"unused local variables","p":1,"ps":10,"f":"name,lang,langName,severity,impacts","s":"key","asc":"true"},"status":200,"ms":279}
+{"ts":"2026-12-28T17:11:34.242Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"css","q":"selector","p":1,"ps":5,"f":"name,lang,langName,severity,impacts","s":"key","asc":"true"},"status":200,"ms":1034}
+{"ts":"2026-12-28T17:11:39.853Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/show","params":{"key":"javascript:S1481"},"status":200,"ms":715}
