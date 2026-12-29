@@ -28,3 +28,20 @@
 {"ts":"2026-12-28T17:11:27.855Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"ts","q":"unused local variables","p":1,"ps":10,"f":"name,lang,langName,severity,impacts","s":"key","asc":"true"},"status":200,"ms":279}
 {"ts":"2026-12-28T17:11:34.242Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"css","q":"selector","p":1,"ps":5,"f":"name,lang,langName,severity,impacts","s":"key","asc":"true"},"status":200,"ms":1034}
 {"ts":"2026-12-28T17:11:39.853Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/show","params":{"key":"javascript:S1481"},"status":200,"ms":715}
+{"ts":"2026-12-29T17:04:15.757Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"web,js,ts,java,css","ps":1,"facets":"languages"},"status":200,"ms":1111}
+{"ts":"2026-12-29T17:04:15.770Z","layer":"mcp","role":"reader","tool":"count_rules","stage":"run","is_error":false}
+{"ts":"2026-12-29T17:04:16.039Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"css","q":"selector","p":1,"ps":3,"f":"name,lang,langName,severity,impacts","s":"key","asc":"true"},"status":200,"ms":253}
+{"ts":"2026-12-29T17:04:16.041Z","layer":"mcp","role":"reader","tool":"search_rules","stage":"run","is_error":false}
+{"ts":"2026-12-29T17:04:16.046Z","layer":"mcp","role":"reader","tool":"get_rule","stage":"schema","is_error":true}
+{"ts":"2026-12-29T17:04:16.049Z","layer":"host","decision":"deny","route":"qa","tool":"save_rules_snapshot","tool_use_id":"mcp_4","reason":"tool_not_granted"}
+{"ts":"2026-12-29T17:04:16.050Z","layer":"mcp","role":"reader","tool":"save_rules_snapshot","stage":"policy","is_error":true}
+{"ts":"2026-12-29T17:09:08.359Z","layer":"host","decision":"deny","route":"qa","tool":"save_rules_snapshot","tool_use_id":"toolu_demo_write","reason":"tool_not_granted"}
+{"ts":"2026-12-29T17:09:08.431Z","layer":"host","decision":"ask_denied","route":"sync","tool":"save_rules_snapshot","tool_use_id":"toolu_demo_ask_1","approver":"none"}
+{"ts":"2026-12-29T17:09:08.432Z","layer":"host","decision":"ask_denied","route":"sync","tool":"save_rules_snapshot","tool_use_id":"toolu_demo_ask_2","approver":"callback"}
+{"ts":"2026-12-29T17:09:08.433Z","layer":"connector","decision":"deny","reason":"Từ chối: POST api/qualityprofiles/activate_rule không nằm trong allowlist của connector. Connector này chỉ ĐỌC rule (api/rules/search, api/rules/show); mọi thao tác ghi lên SonarQube (kích hoạt rule, sửa quality profile...) phải làm trên giao diện SonarQube bởi người có quyền.","endpoint":"POST api/qualityprofiles/activate_rule"}
+{"ts":"2026-12-29T17:09:08.434Z","layer":"connector","decision":"deny","reason":"Từ chối: tham số activation không được khai báo cho GET api/rules/search.","endpoint":"GET api/rules/search","params":["activation"]}
+{"ts":"2026-12-29T17:09:08.435Z","layer":"connector","decision":"deny","reason":"Từ chối: host https://evil.example.com không nằm trong allowlist (sonarcloud.io). Thêm host vào SONAR_ALLOWED_HOSTS nếu đó là SonarQube của công ty.","endpoint":"GET api/rules/search","host":"evil.example.com"}
+{"ts":"2026-12-29T17:09:08.435Z","layer":"connector","decision":"deny","reason":"Từ chối: host http://sonarcloud.io không nằm trong allowlist (sonarcloud.io). Thêm host vào SONAR_ALLOWED_HOSTS nếu đó là SonarQube của công ty.","endpoint":"GET api/rules/search","host":"sonarcloud.io"}
+{"ts":"2026-12-29T17:09:08.883Z","layer":"host","decision":"deny","route":"qa","tool":"save_rules_snapshot","tool_use_id":"mcp_1","reason":"tool_not_granted"}
+{"ts":"2026-12-29T17:09:08.884Z","layer":"mcp","role":"reader","tool":"save_rules_snapshot","stage":"policy","is_error":true}
+{"ts":"2026-12-29T17:09:09.845Z","layer":"connector","decision":"allow","endpoint":"GET api/rules/search","params":{"languages":"java,ts,css","ps":1,"facets":"languages"},"status":200,"ms":955}

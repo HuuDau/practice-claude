@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Lệnh:
-//   node thuc_hanh_sonar_tools/run.js sync [--key K]     tải rule mới nhất → snapshots/ (KHÔNG gọi model; gọi 2 lần để thấy idempotency)
+//   node thuc_hanh_sonar_tools/run.js sync [--key K] [--yes]  tải rule mới nhất → snapshots/ (KHÔNG gọi model; tool ghi là "ask": hỏi y/N hoặc --yes)
 //   node thuc_hanh_sonar_tools/run.js denied             demo các lời gọi trái phép bị từ chối (KHÔNG gọi model)
 //   node thuc_hanh_sonar_tools/run.js mcp-demo           MCP client ↔ server qua stdio: tools/resources/prompts (KHÔNG gọi model)
 //   node thuc_hanh_sonar_tools/run.js demo               agent trả lời 4 câu (gọi model, ~9 lượt)
@@ -55,10 +55,19 @@ async function cmdSync() {
   const key = flag("--key") ?? `sync-${RUN.slice(0, 10).replace(/-/g, "")}`;
   const connector = createConnector({ audit });
   const input = { languages: ["html", "js", "jsx", "ts", "tsx", "java", "css", "scss"], idempotency_key: key };
+  const approve = async ({ tool, input: i }) => {
+    if (args.includes("--yes")) return true;
+    if (!process.stdin.isTTY) return false;
+    const { createInterface } = await import("node:readline/promises");
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const ans = await rl.question(`Cho phép ${tool} ghi snapshot ${JSON.stringify(i)}? (y/N) `);
+    rl.close();
+    return /^y(es)?$/i.test(ans.trim());
+  };
   const lines = [`# Sync rule SonarQube mới nhất`, "", `Chạy lúc ${RUN}, nguồn ${connector.config.baseUrl} (organization ${connector.config.organization}).`, ""];
   for (const attempt of [1, 2]) {
     const t0 = Date.now();
-    const { result } = await executeToolUse({ id: `sync_${attempt}`, name: "save_rules_snapshot", input }, { route: "sync", connector, audit, snapshotDir: SNAP });
+    const { result } = await executeToolUse({ id: `sync_${attempt}`, name: "save_rules_snapshot", input }, { route: "sync", connector, audit, snapshotDir: SNAP, approve });
     console.log(`Lần ${attempt} (${Date.now() - t0} ms) is_error=${result.is_error}\n${result.content}\n`);
     lines.push(`## Lần ${attempt} (${Date.now() - t0} ms), cùng idempotency_key \`${key}\``, "", "```json", result.content, "```", "");
   }
@@ -79,6 +88,13 @@ async function cmdDenied() {
   let n = fetchCalls.length;
   let r = await executeToolUse({ id: "toolu_demo_write", name: "save_rules_snapshot", input: { languages: ["java"], idempotency_key: "attack-0001" } }, { route: "qa", connector, audit, snapshotDir: SNAP });
   record("Tool ghi trong route chỉ đọc", "agent route qa", "save_rules_snapshot", `is_error=${r.result.is_error}: ${r.result.content}`, n);
+
+  // 1b. Route sync: tool ghi là "ask". Không có người duyệt, hoặc người dùng trả lời N → từ chối, không gọi mạng.
+  for (const [name, approve] of [["Tool ask, không có người duyệt", undefined], ["Tool ask, người dùng trả lời N", async () => false]]) {
+    n = fetchCalls.length;
+    r = await executeToolUse({ id: `toolu_demo_ask_${rows.length}`, name: "save_rules_snapshot", input: { languages: ["java"], idempotency_key: "ask-demo-0001" } }, { route: "sync", connector, audit, snapshotDir: SNAP, approve });
+    record(name, "job route sync", "save_rules_snapshot", `is_error=${r.result.is_error}: ${r.result.content}`, n);
+  }
 
   // 2. Gọi endpoint ghi của SonarQube (kích hoạt rule trong quality profile)
   for (const [name, fn] of [

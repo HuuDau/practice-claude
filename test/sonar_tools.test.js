@@ -7,7 +7,7 @@ import path from "node:path";
 import { apiCreateMessage, assertToolChoice, buildApiRequest, cliCreateMessage, renderTranscript, stepSchema, strictSchema } from "../thuc_hanh_sonar_tools/backends.js";
 import { createConnector, DeniedError, toSonarLangs } from "../thuc_hanh_sonar_tools/connector.js";
 import { checkPairing, runToolLoop } from "../thuc_hanh_sonar_tools/loop.js";
-import { executeToolUse, fit, ROUTES, TOOLS, toolsForRoute } from "../thuc_hanh_sonar_tools/tools.js";
+import { decide, executeToolUse, fit, ROUTES, TOOLS, toolsForRoute } from "../thuc_hanh_sonar_tools/tools.js";
 
 const RULES = [
   { key: "css:S4664", name: "Selectors of lower specificity should come before overriding selectors of higher specificity", lang: "css", langName: "CSS", type: "CODE_SMELL", severity: "CRITICAL", impacts: [{ softwareQuality: "MAINTAINABILITY", severity: "HIGH" }] },
@@ -110,7 +110,7 @@ test("count_rules: chỉ một request ps=1, facet ngôn ngữ chỉ giữ ngôn
 test("AG04: thao tác ghi bắt buộc idempotency_key; gọi lại cùng key không tải và không ghi lại", async () => {
   const { connector, fetchImpl } = setup();
   const snapshotDir = fs.mkdtempSync(path.join(os.tmpdir(), "snap-"));
-  const ctx = { route: "sync", connector, snapshotDir };
+  const ctx = { route: "sync", connector, snapshotDir, approve: async () => true };
   const noKey = await run("save_rules_snapshot", { languages: ["css"] }, ctx);
   assert.equal(noKey.result.is_error, true);
   assert.match(noKey.result.content, /idempotency_key/);
@@ -130,6 +130,30 @@ test("AG04: thao tác ghi bắt buộc idempotency_key; gọi lại cùng key kh
 test("AG04: mỗi route chỉ có tool nó cần; route qa không có tool ghi", () => {
   assert.deepEqual(toolsForRoute("qa").map((t) => t.access), ["read", "read", "read"]);
   assert.deepEqual(ROUTES.sync, ["save_rules_snapshot"]);
+});
+
+test("T03: permissions.json allow / ask / deny, default deny; ask không được duyệt thì không gọi mạng", async () => {
+  assert.equal(decide("qa", "get_rule"), "allow");
+  assert.equal(decide("qa", "save_rules_snapshot"), "deny");
+  assert.equal(decide("sync", "save_rules_snapshot"), "ask");
+  assert.equal(decide("qa", "tool_moi_chua_khai_bao"), "deny", "default deny");
+  assert.equal(decide("route_la", "get_rule"), "deny");
+  const { connector, fetchImpl, auditLog, audit } = setup();
+  const snapshotDir = fs.mkdtempSync(path.join(os.tmpdir(), "snap-"));
+  const input = { languages: ["css"], idempotency_key: "ask-test-0001" };
+  const seen = [];
+  for (const approve of [undefined, async (req) => { seen.push(req); return false; }]) {
+    const r = await run("save_rules_snapshot", input, { route: "sync", connector, audit, snapshotDir, approve });
+    assert.equal(r.result.is_error, true);
+    assert.equal(r.stage, "policy");
+    assert.match(r.result.content, /cần người dùng duyệt/);
+  }
+  assert.equal(fetchImpl.calls.length, 0, "ask bị từ chối thì không gọi mạng");
+  assert.deepEqual(seen[0].input, input, "người duyệt thấy input đã qua schema");
+  assert.deepEqual(auditLog.map((e) => e.decision), ["ask_denied", "ask_denied"]);
+  const ok = await run("save_rules_snapshot", input, { route: "sync", connector, audit, snapshotDir, approve: async () => true });
+  assert.equal(ok.result.is_error, false);
+  assert.ok(auditLog.some((e) => e.decision === "ask_approved"));
 });
 
 test("T03: gọi trái phép bị từ chối trước khi tới mạng, có audit, token không lộ", async () => {
@@ -226,7 +250,7 @@ test("PE11: request API dùng tool_choice auto, mọi tool strict: true, schema 
 
 test("Adapter claude -p: structured output → khối tool_use có id; transcript có tool_use_id và escape dữ liệu", async () => {
   const fakeComplete = async (system, messages, opts) => {
-    assert.match(system, /<tools>/);
+    assert.match(system, /<tool_catalog>/);
     assert.ok(opts.schema.properties.tool_calls.items.anyOf.length === 3);
     return JSON.stringify({ text: "", tool_calls: [{ name: "get_rule", input: { rule_key: "css:S4664" } }, { name: "get_rule", input: { rule_key: "css:S4659" } }] });
   };

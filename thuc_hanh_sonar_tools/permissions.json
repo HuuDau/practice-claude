@@ -1,0 +1,16 @@
+{
+  "$comment": "Quyền tool do HOST quyết định, model không đổi được. Thứ tự: deny > ask > allow > default. allow: chạy ngay. ask: chỉ chạy khi người dùng duyệt (ctx.approve trả true); không có người duyệt thì từ chối. deny/default: từ chối, không gọi mạng. Model chỉ thấy tool allow + ask của route.",
+  "default": "deny",
+  "routes": {
+    "qa": {
+      "allow": ["search_rules", "get_rule", "count_rules"],
+      "ask": [],
+      "deny": ["save_rules_snapshot"]
+    },
+    "sync": {
+      "allow": [],
+      "ask": ["save_rules_snapshot"],
+      "deny": ["search_rules", "get_rule", "count_rules"]
+    }
+  }
+}

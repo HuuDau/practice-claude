@@ -1,6 +1,6 @@
 # MCP demo: client ↔ server sonar-rules qua stdio
 
-Chạy lúc 2026-12-28T14:04:58.440Z. Không gọi model. Server: `node thuc_hanh_sonar_tools/mcp_server.js`, role reader.
+Chạy lúc 2026-12-29T17:04:12.859Z. Không gọi model. Server: `node thuc_hanh_sonar_tools/mcp_server.js`, role reader.
 
 ## initialize → server info + capabilities
 

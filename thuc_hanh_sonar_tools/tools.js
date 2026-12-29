@@ -4,7 +4,7 @@
 //   - input có kiểu chặt (enum, pattern, min/max, additionalProperties: false); host kiểm tra bằng Ajv trước khi chạy
 //   - output phân trang hoặc cắt ngắn, định danh dễ đọc (mã rule như java:S1481)
 //   - thao tác ghi duy nhất (save_rules_snapshot) bắt buộc idempotency_key
-//   - mỗi route chỉ được cấp đúng tool nó cần (ROUTES); gọi tool ngoài route thì bị từ chối
+//   - quyền theo route trong permissions.json: allow chạy ngay, ask cần người duyệt, deny/default từ chối
 //   - mọi lỗi trả về is_error kèm cách sửa
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -108,11 +108,23 @@ export const TOOLS = [
   },
 ];
 
-// Route → tool được cấp. Agent hỏi đáp không có quyền ghi; job đồng bộ không cần tool hỏi đáp.
-export const ROUTES = {
-  qa: ["search_rules", "get_rule", "count_rules"],
-  sync: ["save_rules_snapshot"],
-};
+// Quyền tool theo route: permissions.json (allow / ask / deny, default deny). Agent hỏi đáp không có quyền ghi;
+// job đồng bộ được ghi nhưng phải có người duyệt (ask).
+export const PERMISSIONS = JSON.parse(fs.readFileSync(new URL("./permissions.json", import.meta.url), "utf8"));
+
+/** Quyết định cho một tool trong một route: "allow" | "ask" | "deny". deny thắng ask, ask thắng allow. */
+export function decide(route, toolName, perms = PERMISSIONS) {
+  const r = perms.routes[route];
+  if (!r) return "deny";
+  if (r.deny?.includes(toolName)) return "deny";
+  if (r.ask?.includes(toolName)) return "ask";
+  if (r.allow?.includes(toolName)) return "allow";
+  return perms.default ?? "deny";
+}
+
+// Route → tool model được thấy (allow + ask). Tool bị deny không được liệt kê.
+export const ROUTES = Object.fromEntries(Object.keys(PERMISSIONS.routes).map((route) =>
+  [route, TOOLS.map((t) => t.name).filter((n) => decide(route, n) !== "deny")]));
 export const toolsForRoute = (route) => TOOLS.filter((t) => (ROUTES[route] ?? []).includes(t.name));
 
 // ---------------------------------------------------------------- output: gọn, đọc được, có giới hạn
@@ -258,7 +270,8 @@ export async function executeToolUse(block, ctx) {
   if (!tool) {
     return out("tool", `Tool "${block.name}" không tồn tại. Tool có trong route ${route}: ${allowed.join(", ")}.`, true);
   }
-  if (!allowed.includes(tool.name)) {
+  const decision = decide(route, tool.name);
+  if (decision === "deny") {
     audit({ ts: new Date().toISOString(), layer: "host", decision: "deny", route, tool: tool.name, tool_use_id: block.id, reason: "tool_not_granted" });
     return out("policy", `Từ chối: tool "${tool.name}" (quyền ${tool.access}) không được cấp cho route "${route}". Route này chỉ có: ${allowed.join(", ")}. Hãy trả lời bằng các tool đó, hoặc báo người dùng rằng thao tác này cần chạy ở route có quyền.`, true);
   }
@@ -269,6 +282,14 @@ export async function executeToolUse(block, ctx) {
   const errs = schemaErrors(input, tool.input_schema);
   if (errs.length) {
     return out("schema", `Tham số không hợp lệ cho ${tool.name}: ${errs.join("; ")}. Sửa đúng các trường này rồi gọi lại. Ví dụ hợp lệ: ${JSON.stringify(tool.example)}`, true);
+  }
+  if (decision === "ask") {
+    // Người duyệt thấy input đã qua schema. Không có người duyệt (chạy tự động, MCP không hỏi được) = từ chối.
+    const approved = ctx.approve ? await ctx.approve({ route, tool: tool.name, access: tool.access, input }) : false;
+    audit({ ts: new Date().toISOString(), layer: "host", decision: approved ? "ask_approved" : "ask_denied", route, tool: tool.name, tool_use_id: block.id, approver: ctx.approve ? "callback" : "none" });
+    if (!approved) {
+      return out("policy", `Từ chối: tool "${tool.name}" (quyền ${tool.access}) cần người dùng duyệt trước khi chạy, và lần này ${ctx.approve ? "người dùng không duyệt" : "không có ai để hỏi"}. Không thử lại; báo người dùng chạy lệnh có xác nhận (vd: run.js sync --yes).`, true);
+    }
   }
   try {
     const data = await HANDLERS[tool.name](input, ctx);
