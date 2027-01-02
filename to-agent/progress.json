@@ -1,0 +1,38 @@
+{
+  "goal": "Đọc từng file .js trong thư mục dự án (.) và tóm tắt mỗi file 1-2 câu tiếng Việt.",
+  "created_at": "2027-01-02T18:48:55.046Z",
+  "sessions": [
+    "2027-01-02T18:48:52.610Z"
+  ],
+  "steps": [
+    {
+      "step": "a01.js",
+      "status": "done",
+      "summary": "Vòng lặp agent dùng Anthropic SDK với một công cụ read_file, yêu cầu model đọc tryCli.js và giải thích. Có xử lý các loại stop_reason, lỗi đọc file và giới hạn 10 vòng.",
+      "done_at": "2027-01-02T18:48:57.873Z",
+      "session": "2027-01-02T18:48:52.610Z"
+    },
+    {
+      "step": "a02.js",
+      "status": "done",
+      "summary": "Agent làm nhiệm vụ nhiều bước (tóm tắt các file .js), lưu kế hoạch và tiến độ vào progress.json để phiên mới làm tiếp khi bị dừng giữa chừng. Cung cấp các tool list_files, read_file, save_plan, update_progress và chặn đọc file ngoài thư mục dự án hoặc file .env.",
+      "done_at": "2027-01-02T18:48:59.794Z",
+      "session": "2027-01-02T18:48:52.610Z"
+    },
+    {
+      "step": "a03.js",
+      "status": "done",
+      "summary": "Script đánh giá agent bằng cách chạy 7 bài nhiều lần, chấm bằng grader code tất định và tính pass@k / pass^k; có chế độ --mock không gọi API. Kết quả ghi vào eval_results/ (A03_RESULTS.md và trials.jsonl).",
+      "done_at": "2027-01-02T18:49:01.711Z",
+      "session": "2027-01-02T18:48:52.610Z"
+    },
+    {
+      "step": "tryCli.js",
+      "status": "done",
+      "summary": "Script thử tool use tối giản: gọi Claude lần 1 để model yêu cầu đọc file, thực thi read_file rồi gọi lần 2 để in câu trả lời. Không có vòng lặp và không xử lý lỗi đọc file.",
+      "done_at": "2027-01-02T18:49:03.373Z",
+      "session": "2027-01-02T18:48:52.610Z"
+    }
+  ],
+  "updated_at": "2027-01-02T18:49:03.373Z"
+}
