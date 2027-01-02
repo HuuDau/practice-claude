@@ -67,7 +67,7 @@ async function cmdSync() {
   const lines = [`# Sync rule SonarQube mới nhất`, "", `Chạy lúc ${RUN}, nguồn ${connector.config.baseUrl} (organization ${connector.config.organization}).`, ""];
   for (const attempt of [1, 2]) {
     const t0 = Date.now();
-    const { result } = await executeToolUse({ id: `sync_${attempt}`, name: "save_rules_snapshot", input }, { route: "sync", connector, audit, snapshotDir: SNAP, approve });
+                 const { result } = await executeToolUse({ id: `sync_${attempt}`, name: "save_rules_snapshot", input }, { route: "sync", connector, audit, snapshotDir: SNAP, approve });
     console.log(`Lần ${attempt} (${Date.now() - t0} ms) is_error=${result.is_error}\n${result.content}\n`);
     lines.push(`## Lần ${attempt} (${Date.now() - t0} ms), cùng idempotency_key \`${key}\``, "", "```json", result.content, "```", "");
   }
